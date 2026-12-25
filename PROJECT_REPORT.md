@@ -14,6 +14,8 @@ How to read the statuses:
 
 ---
 
+> **Snapshot from 2026-12-25, before the work that followed it.** For what was built since, see "Continued after the hackathon" in [README.md](README.md).
+
 ## 1. Quick catch-up
 
 **What it is.** StellarForge is an offline health tool for astronauts who are not doctors. It learns each person's own normal, warns when they drift from it, and guides a crewmate through an emergency one cited step at a time. It also sends a report to Earth and accounts for the Mars message delay.

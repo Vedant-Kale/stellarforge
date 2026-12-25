@@ -92,5 +92,5 @@ Three upgrade specs followed the original plan. They are kept outside this repo.
 - The emergency backend (`backend/app/`) has its own store, clock and replay code beside Spec 1's (`backend/store.py`, `mission_clock.py`).
 - An open emergency cannot be closed, and it lives only in memory, so a service restart loses it (checked live on 2026-12-25).
 - There is no CI; nothing runs the tests automatically.
-- The emergency browser tests use the stub protocol and stub crew, not the real content.
+- Fixed 2026-12-25: the emergency browser tests now run on the real protocols, crew and profile.
 - The auto-detect Trigger reaches the emergency service through the demo driver (`tools/demo/demo_collapse.py`) or the habitat service wiring (`SF_HABITAT_URL`), not through the health app.
