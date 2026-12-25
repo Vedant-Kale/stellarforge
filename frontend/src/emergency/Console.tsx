@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type ConsoleView } from "./api";
 import { CopilotRecord } from "./CopilotRecord";
+import { SafetyLabels } from "./EmergencyLayout";
 import { SummaryList } from "./Report";
 
 // Ground console (demo): a teammate plays the flight surgeon.
@@ -67,7 +68,8 @@ export default function Console() {
                     onChange={(e) => setText({ ...text, [r.id]: e.target.value })}
                   />
                   <button className="big primary" onClick={() => send(r.id, false)}>Send reply</button>
-                  <button className="big" onClick={() => send(r.id, true)}>Send scripted fallback reply</button>
+                  <button className="big" onClick={() => send(r.id, true)}>Send scripted reply</button>
+                  <p className="note">Scripted reply ({data.scripted_label ?? "demo text"}): “{data.scripted_reply}”</p>
                 </>
               )}
               <h3>Outcome</h3>
@@ -82,6 +84,7 @@ export default function Console() {
           )}
         </article>
       ))}
+      <SafetyLabels />
     </main>
   );
 }

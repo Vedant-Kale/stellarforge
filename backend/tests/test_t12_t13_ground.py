@@ -122,7 +122,8 @@ def test_scripted_fallback_reply(eng):
     assert r["scripted"] is True
     replay.run(eng, {"id": "t", "events": []}, until=16 + 2 * ONE_WAY)
     lab = eng.store.labels()[0]
-    assert lab["scripted"] is True and lab["text"].startswith("STUB scripted")
+    assert lab["scripted"] is True and lab["text"].startswith("Report received.")
+    assert eng.view("eng")["report"]["reply_label"] == "demo text"
 
 
 def test_late_reply_state(eng):

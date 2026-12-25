@@ -1,5 +1,5 @@
 {
-  "stub": true,
-  "note": "Scripted fallback reply for the demo ground console. Placeholder wording pending Spec 5.",
-  "text": "STUB scripted flight-surgeon reply: report received, continue the onboard protocol, next contact follows."
+  "label": "demo text",
+  "note": "Scripted reply for the demo ground console, written by the project author. No clinician has reviewed it.",
+  "text": "Report received. Continue the onboard protocol. Send an update if anything changes."
 }

@@ -1,8 +1,10 @@
 {
-  "stub": true,
-  "note": "STUB placeholders. Real list supplied by Spec 5 from Levin et al. 2023 (anticipate specialists' questions).",
+  "label": "demo text",
+  "note": "Demo wording by the project author. It does not come from a publication and no clinician has reviewed it.",
   "questions": [
-    "STUB likely question 1 (placeholder)",
-    "STUB likely question 2 (placeholder)"
+    "When did it start, and what was the person doing?",
+    "Are they responding and breathing normally now?",
+    "Which steps are done, and what changed?",
+    "What equipment is available?"
   ]
 }

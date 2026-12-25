@@ -43,3 +43,20 @@ describe("tickets 09 + 11: step screen and Why?", () => {
     expect(await screen.findByTestId("why")).toHaveTextContent("Not covered, ask ground.");
   });
 });
+
+describe("Earth reference label", () => {
+  const show = (guideline: string) => {
+    if (view.screen !== "step") throw new Error("step view expected");
+    render(<Screen crew="eng" view={{ ...view, step: { ...view.step, source: { guideline, section: "S" } } }} offline={false} error={null} act={async () => {}} />);
+  };
+
+  it("is shown on a step whose source says it is Earth-based", () => {
+    show("ERC 2025 First Aid (Earth reference, no space data)");
+    expect(screen.getByTestId("earth-label")).toHaveTextContent("Earth reference, no space data");
+  });
+
+  it("is not shown on a step from a microgravity source", () => {
+    show("Hinkelbein et al. 2020");
+    expect(screen.queryByTestId("earth-label")).toBeNull();
+  });
+});

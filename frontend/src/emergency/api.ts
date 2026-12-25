@@ -59,7 +59,7 @@ type Rescuer = Base & {
 export type CloseReason = "recovered" | "handed_over" | "false_alarm";
 
 export type View = (
-  | { screen: "idle"; ground_reply?: { emergency: string; patient_name: string; text: string; t: number } }
+  | { screen: "idle"; ground_reply?: { emergency: string; patient_name: string; text: string; t: number; label?: string | null } }
   | (Base & {
       screen: "verdict";
       urgency: string | null;
@@ -115,6 +115,7 @@ export type ReportView = {
   expected_reply_t: number;
   delay_label: string;
   reply_visible: boolean;
+  reply_label?: string | null; // "demo text" for the scripted reply
   reply_late: boolean;
   now: number;
 };
@@ -176,6 +177,7 @@ export const api = {
 export type ConsoleView = {
   now: number;
   scripted_reply: string;
+  scripted_label?: string;
   reports: {
     id: string;
     crew: string;

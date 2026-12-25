@@ -27,7 +27,7 @@ export function ReportPanel({ view }: { view: ReportView | null }) {
       <p className="lead">Sent at T+{mmss(r.sent_t)}. Expected reply at T+{mmss(view.expected_reply_t)}.</p>
       <p className="note">{view.delay_label}</p>
       {view.reply_visible && r.reply ? (
-        <div className="reply" data-testid="ground-reply"><strong>Flight surgeon:</strong> {r.reply}</div>
+        <div className="reply" data-testid="ground-reply"><strong>Flight surgeon{view.reply_label && ` (${view.reply_label})`}:</strong> {r.reply}</div>
       ) : view.reply_late ? (
         <p className="warning" data-testid="reply-late">Reply is late. Keep acting on your own with the protocol.</p>
       ) : (

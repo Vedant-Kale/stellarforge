@@ -4,7 +4,7 @@ import { loadBundle, type Bundle } from "./offline";
 import { BriefingPanel, ChoicePanel } from "./Briefing";
 import { InvestigatorPanel } from "./Investigator";
 import { CloseControl } from "./CloseControl";
-import { DISCLAIMER, EmergencyLayout } from "./EmergencyLayout";
+import { DISCLAIMER, EmergencyLayout, NOT_REVIEWED } from "./EmergencyLayout";
 import { ReportPanel } from "./Report";
 import { StepCard } from "./StepCard";
 import { useAlarmSound } from "./alarm";
@@ -304,8 +304,8 @@ function Home({ crew, offline, act, error, t = 0, reply }: {
       )}
       {reply && (
         <section className="reply" data-testid="ground-reply" aria-label="Ground reply">
-          <strong>Flight surgeon, about {reply.patient_name} (emergency closed):</strong> {reply.text}
-          <p className="note">{DISCLAIMER}</p>
+          <strong>Flight surgeon, about {reply.patient_name} (emergency closed{reply.label && `, ${reply.label}`}):</strong> {reply.text}
+          <p className="note">{DISCLAIMER} {NOT_REVIEWED}</p>
         </section>
       )}
       <AccessLog crew={crew} />

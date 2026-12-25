@@ -27,8 +27,9 @@ class Ground:
         self.eng = eng
         self.one_way = float(eng.profile["delay_one_way_s"])
         self.delay_label = eng.profile.get("delay_label", f"one-way delay {self.one_way / 60:.1f} min")
-        self.likely_questions = list(_content("likely-questions.json")["questions"])
-        self.scripted = _content("scripted-reply.json")["text"]
+        likely, scripted = _content("likely-questions.json"), _content("scripted-reply.json")
+        self.likely_questions, self.likely_label = list(likely["questions"]), likely["label"]
+        self.scripted, self.scripted_label = scripted["text"], scripted["label"]
         self.state: dict[str, dict] = {}  # emergency id -> send / reply state
 
     # ------------------------------------------------------------- building
@@ -67,7 +68,7 @@ class Ground:
         history += [{"type": "record_anchor", "indicator": k, "mean": v.get("mean"), "sd": v.get("sd")}
                     for k, v in (rec.get("anchor") or {}).items()]
         history += [{"type": "likely_contributor", "text": c} for c in eng.contributors(e)["causes"]]
-        history += [{"type": "likely_question", "text": q} for q in self.likely_questions]
+        history += [{"type": "likely_question", "text": q, "label": self.likely_label} for q in self.likely_questions]
         st = self.state.get(e.id, {})
         report = {
             "schema_version": contracts.SCHEMA_VERSION,
@@ -138,7 +139,10 @@ class Ground:
         if not done:
             return None
         t, e, st = max(done, key=lambda d: d[0])
-        return {"emergency": e.id, "patient_name": self.eng.name(e.patient), "text": st["reply"], "t": t}
+        return {"emergency": e.id, "patient_name": self.eng.name(e.patient), "text": st["reply"], "t": t, "label": self._reply_label(st)}
+
+    def _reply_label(self, st: dict) -> str | None:
+        return self.scripted_label if st.get("scripted") else None
 
     def report_view(self, e: Emergency) -> dict | None:
         st = self.state.get(e.id)
@@ -150,6 +154,7 @@ class Ground:
             "expected_reply_t": st["expected_reply_t"],
             "delay_label": self.delay_label,
             "reply_visible": bool(st.get("delivered")),
+            "reply_label": self._reply_label(st),
             "reply_late": not st.get("delivered") and now > st["expected_reply_t"],
             "now": now,
         }
@@ -190,7 +195,7 @@ class Ground:
                         "closure": closure if closure and now >= closure["arrives_t"] else None,
                         "copilot_chain": self._carried_chain(st["snapshot"]) if arrived else None,
                         "outcomes": self._outcomes(eid)})
-        return {"now": now, "scripted_reply": self.scripted, "reports": out}
+        return {"now": now, "scripted_reply": self.scripted, "scripted_label": self.scripted_label, "reports": out}
 
     def console_reply(self, report_id: str | None, text: str, scripted: bool = False) -> dict:
         with self.eng._lock:

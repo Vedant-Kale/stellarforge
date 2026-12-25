@@ -1,5 +1,7 @@
 import type { Step } from "./api";
 
+const EARTH_LABEL = "Earth reference, no space data"; // written in the approved source of every step it applies to
+
 /**
  * One protocol step, laid out to act on: where you are, the step exactly as published, what it needs,
  * and its source. Layout only: the step text and equipment names are shown verbatim, never reworded.
@@ -31,6 +33,7 @@ export function StepCard({ index, total, step }: { index: number; total: number;
           ))}
         </ul>
       )}
+      {step.source.guideline.includes(EARTH_LABEL) && <p className="earth-label" data-testid="earth-label">{EARTH_LABEL}</p>}
       <p className="source" data-testid="step-source">
         Source: {step.source.guideline}, section {step.source.section}
       </p>

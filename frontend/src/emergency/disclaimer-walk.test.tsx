@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Screen } from "./screens";
+import Console from "./Console";
 import { OfflineFlow } from "./OfflineFlow";
 import type { View } from "./api";
 import type { Bundle } from "./offline";
@@ -33,6 +34,7 @@ describe("disclaimer on every emergency screen", () => {
   it.each(views.map((v) => [v.screen, v] as const))("%s", (_name, v) => {
     render(<Screen crew="eng" view={v} offline={false} error={null} act={async () => {}} />);
     expect(screen.getByTestId("disclaimer")).toHaveTextContent("Decision support, not diagnosis.");
+    expect(screen.getByTestId("not-reviewed")).toHaveTextContent("Not clinically reviewed.");
   });
 
   it("covers every non-idle screen type the API defines", () => {
@@ -49,5 +51,19 @@ describe("disclaimer on every emergency screen", () => {
   it.each([["offline record", true], ["offline step", false]])("%s", (_n, asRescuer) => {
     render(<OfflineFlow crew="eng" bundle={bundle} session={{ patient: "cmdr", asRescuer }} onEnd={() => {}} />);
     expect(screen.getByTestId("disclaimer")).toHaveTextContent("Decision support, not diagnosis.");
+    expect(screen.getByTestId("not-reviewed")).toHaveTextContent("Not clinically reviewed.");
+  });
+
+  it.each([["questions", null], ["not covered", { protocol_id: null, rule_id: "no-match", reason: "x" }]])("offline %s", (_n, route) => {
+    const routed = { ...bundle, protocols: {}, routes: { rows: [], fallback: { id: "no-match", reason: "x" } }, intake_fields: { responsive: ["yes"] } };
+    render(<OfflineFlow crew="cmdr" bundle={routed} session={{ patient: "cmdr", asRescuer: false, route }} onEnd={() => {}} />);
+    expect(screen.getByTestId("disclaimer")).toBeInTheDocument();
+    expect(screen.getByTestId("not-reviewed")).toBeInTheDocument();
+  });
+
+  it("ground console", () => {
+    render(<Console />);
+    expect(screen.getByTestId("disclaimer")).toBeInTheDocument();
+    expect(screen.getByTestId("not-reviewed")).toBeInTheDocument();
   });
 });

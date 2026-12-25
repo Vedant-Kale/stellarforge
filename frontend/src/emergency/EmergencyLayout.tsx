@@ -1,6 +1,17 @@
 import type { ReactNode } from "react";
 
 export const DISCLAIMER = "Decision support, not diagnosis.";
+export const NOT_REVIEWED = "Not clinically reviewed.";
+
+/** What every emergency screen says about itself, tablets and ground console alike. */
+export function SafetyLabels() {
+  return (
+    <footer className="disclaimer">
+      <div data-testid="disclaimer">{DISCLAIMER}</div>
+      <div data-testid="not-reviewed">{NOT_REVIEWED}</div>
+    </footer>
+  );
+}
 
 // Every emergency screen renders through this layout, so the disclaimer is never forgotten.
 export function EmergencyLayout({ title, patient, offline, children }: {
@@ -18,7 +29,7 @@ export function EmergencyLayout({ title, patient, offline, children }: {
       {offline && <p className="offline" role="status">Service unavailable — continuing offline</p>}
       <h1>{title}</h1>
       <section className="body">{children}</section>
-      <footer className="disclaimer" data-testid="disclaimer">{DISCLAIMER}</footer>
+      <SafetyLabels />
     </main>
   );
 }

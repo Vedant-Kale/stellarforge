@@ -24,7 +24,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 | Rescuer takeover, access log, likely contributors | Done | `backend/app/flow.py` |
 | Cited protocol, one step per screen, equipment and rescuer filters | Done | Nine approved protocols, 43 steps, in `content/protocols/` (see `docs/protocol-library.md`), picked by `content/triage/routes.json`. Offline tablets ask the same questions and offer all nine |
 | "Why this step?" explainer (Ollama, cites, refuses) | Done | `backend/app/explainer.py`, `backend/app/ollama_boot.py`. Recorded answers exist only for CPR and chest pain; the other seven refuse when Ollama is off |
-| Ground report with delay, ground console, reply stored as Label | Done | `backend/app/ground.py`, `frontend/src/emergency/Console.tsx`. The "likely questions" and the scripted reply are still placeholder (STUB) text in `content/ground/` |
+| Ground report with delay, ground console, reply stored as Label | Done | `backend/app/ground.py`, `frontend/src/emergency/Console.tsx`. The likely questions and the scripted reply are the author's own wording, labelled "demo text" (`content/ground/`) |
 | Content linter (every step sourced, no drugs or doses) | Done | `tools/content_lint.py`, `tools/lint_content.py` |
 | Measurement cards (How / Why / If abnormal, NASA HRP risk) | Done | `content/cards/` (6 cards) |
 | Accuracy page inside the app | Done | Footer button "How accurate is this?" (`frontend/src/about/AccuracyPage.tsx`, data in `content/accuracy.json`, kept in step with `docs/accuracy.md` by `tools/tests/test_accuracy_json.py`) |
