@@ -9,7 +9,7 @@ import pytest
 from service import HabitatService, make_server
 from spec2_helpers import DAY, FakeMonotonic, build_loop, play, reading, record, replay
 
-NORMAL = ["All indicators within your normal."]
+NORMAL = ["Within your normal: resting heart rate."]
 
 
 def heart(values, crew="A"):

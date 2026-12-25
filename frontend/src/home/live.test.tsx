@@ -16,7 +16,7 @@ const saved: SavedCheck = {
 };
 const keeps = () => vi.fn(async (c: NewCheck): Promise<SavedCheck> => ({ ...c, t: 95_000 }));
 const service = (over: Partial<Live> = {}): Live => ({
-  checks: async () => [saved], briefing: async () => ({ t: 90_000, lines: ["All indicators within your normal."] }),
+  checks: async () => [saved], briefing: async () => ({ t: 90_000, lines: ["Within your normal: resting heart rate."] }),
   measureHeartRate: async () => { throw new Error("no webcam found"); }, save: keeps(), ...over,
 });
 function show(live: Live | null, onEmergency = vi.fn()) {
@@ -117,7 +117,7 @@ describe("daily briefing", () => {
 
   it("says when everything is normal", async () => {
     show(service());
-    expect(await panel()).toHaveTextContent("All indicators within your normal.");
+    expect(await panel()).toHaveTextContent("Within your normal: resting heart rate.");
   });
 
   it("does not call an unmeasured person normal", async () => {

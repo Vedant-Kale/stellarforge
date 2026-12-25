@@ -210,7 +210,8 @@ def _drift_note(a: BaselineA, indicator: str) -> str | None:
 def briefing(a: BaselineA) -> list[str]:
     """Morning briefing in words from A's numbers, e.g. 'resting hr +6 bpm over 9 days'."""
     lines = [_drift_note(a, ind) for ind, run in a.drift.items() if run["tier"] != "green"]
-    return [line for line in lines if line] or ["All indicators within your normal."]
+    compared = ", ".join(sorted(ind.replace("_", " ") for ind in a.drift))  # name them: one reading is not "all"
+    return [line for line in lines if line] or ([f"Within your normal: {compared}."] if compared else [])
 
 
 LIKELY_CAUSE_LABEL = "suggestion, not diagnosis"  # Spec 3 "Likely-cause ranking"

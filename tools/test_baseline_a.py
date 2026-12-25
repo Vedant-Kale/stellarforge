@@ -158,7 +158,7 @@ def test_briefing_names_the_drifting_indicator_with_size_and_duration():
 def test_briefing_on_a_normal_day_says_so():
     a = crew()
     feed(a, normal_days(30))
-    assert briefing(a) == ["All indicators within your normal."]
+    assert briefing(a) == ["Within your normal: resting hr."]
 
 
 # --- Clearing a Status (Spec 2 request): a green Alert when a tier returns to green ----------

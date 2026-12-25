@@ -203,6 +203,8 @@ Audited on 2026-12-25; the catch-up report with every feature, problem and open 
 - Not published yet: the hosted copy of the health app. It is built and tested locally (`npm run build:hosted`, `npm run test:e2e:hosted`); publishing is the manual workflow `.github/workflows/pages.yml`. It has no emergency flow and no saved data.
 - Built but with no screen: the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
 - Partial: the stand-test and post-EVA answers are saved only with the habitat service connected (`?live=1`); the profile switcher changes only the name and delay.
+- With `?live=1` the daily briefing uses the habitat service's data while the 3D body and trends show the replay, so the two can disagree. The briefing shows its own source and time.
+- After a post-EVA warning sign the emergency flow opens at once, so a failed save of that check is not shown.
 - Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
 - **Future scope: the Collapse Copilot.** Its architecture is built and tested (briefing, rescuer choice, hash-chained decision record, ground-report section, L0 airway rule, L3 investigator, HotSummary adapter), but it is **off by default** (`content/copilot/copilot.json`). It needs training data and evaluation (scenario generator, L1/L2 ranking, golden replays, degraded modes) before it may advise a rescuer. With it off, routing and the approved protocols work as without it.
 
