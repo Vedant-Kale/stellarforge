@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] Every step carries guideline and section; nothing is paraphrased beyond what the source says
 - [x] Any step that cannot be cited is dropped, not included

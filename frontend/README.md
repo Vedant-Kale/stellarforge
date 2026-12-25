@@ -91,7 +91,7 @@ The app reads Spec 1's frozen shapes: the JSON Schemas in `contracts/` at the re
 - **Stand test** compares with the astronaut's own pre-flight test, then the Apollo AP005
   after-landing group shift, read from Spec 3's `content/profiles/detection-cut-offs.json`
   (`return_to_gravity_shift`) with its label and source.
-- **CO₂ banner** shows while the cabin's trailing 1-hour CO₂ average (`cabin_pco2_1h`, mmHg,
+- **CO₂ banner** (does not show yet: neither file in `content/profiles/` has a `co2_limit`, checked 2026-12-25) shows while the cabin's trailing 1-hour CO₂ average (`cabin_pco2_1h`, mmHg,
   from the cabin replay) is over the Mission profile's `co2_limit.value` (Spec 5: 3 mmHg,
   NASA-STD-3001 Vol 2 [V2 6004]). Both are mmHg, so the app converts nothing. The limit comes
   from the profile chosen in the mission bar, with its averaging window and source, or its
@@ -121,7 +121,7 @@ jsdom has no WebGL, so unit tests swap the Three.js renderer for a recorder
 src/
   App.tsx             home screen: wires replay state, body, summaries, charts
   contracts.ts        Spec 1 shapes (mirror the JSON Schemas in ../contracts/)
-  profiles.ts         mission profile names and Earth delay by id (until Spec 5)
+  profiles.ts         mission profile names and Earth delay, read from content/profiles/
   indicators.ts       Indicator labels, physical/mental, and where each glows on the body
   replay/             fold a replay up to a Mission-clock time; load and check replay files
   body/               3D body: view model, Three.js renderer, layers, zoom, insight, glow
@@ -135,19 +135,19 @@ public/draco/         vendored Draco decoder so models load offline (Google, Apa
 
 ## Hooks for other specs
 
-- **Spec 4 (emergency flow):** pass `onEmergency` to `<App>`; it receives `"emergency"` or
-  `"help-crewmate"`. Until then a placeholder alert shows. The post-EVA check also calls it
+- **Spec 4 (emergency flow), wired:** `main.tsx` passes `onEmergency` to `<App>`; it receives `"emergency"` or
+  `"help-crewmate"` and opens `emergency.html` on that person's tablet. The post-EVA check also calls it
   with `"emergency"` when the crew answers Yes to any warning sign: NASA's Type II
   decompression sickness signs (numbness, weakness, confusion, dizziness or ear problems,
   chest pain or trouble breathing; OCHMO-TB-037 Rev D, p. 3). The Readings are saved first.
   The question wording awaits the medical reviewer.
-- **Readings logged on screen** (stand test, post-EVA check from today's tasks): pass
+- **Readings logged on screen, not wired yet** (stand test, post-EVA check from today's tasks): pass
   `onReadings` to `<App>`; it receives a list of Readings (`source: "manual"`) and the
   optional post-EVA note. Each Reading is complete on its own (with `schema_version`) and
   passes `contracts/reading.schema.json`. The service's `POST /reading` takes one Reading per
   request and refuses a list, so send one POST per Reading. Until that is wired they live only
   on the page and are gone on reload.
-- **Spec 5 (content):** pass `cards` to `<App>` (shape `CardContent` in `contracts.ts`);
+- **Spec 5 (content), wired:** cards load from `content/cards/`. To override them, pass `cards` to `<App>` (shape `CardContent` in `contracts.ts`);
   missing sections read "Not added yet".
 
 ## Female body

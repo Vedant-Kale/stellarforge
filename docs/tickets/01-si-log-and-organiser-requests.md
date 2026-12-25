@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** in progress (2/5); the rest cannot be checked from the repo
 
 - [x] `docs/si-log.md` exists with columns: who, which tool, what for, when
 - [x] Every AI use from the start of the build so far is logged

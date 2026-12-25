@@ -9,8 +9,8 @@ On the way to Mars there is no doctor on board, no quick way home, and Earth ans
 ## What StellarForge does
 
 - **Learns each person's own normal** from their daily readings (heart rate, sleep, mood and others) and flags drift early, before it becomes an emergency.
-- **Shows the whole crew on a 3D body**, so a non-doctor can see at a glance what is normal, what to watch and what needs action. A measurement card explains each reading: how to take it, why it matters in space (in NASA's own risk terms) and what to do if it is abnormal.
-- **Walks the crew through an emergency** one cited step per screen. Every step comes from a published guideline (CPR in microgravity, Hinkelbein et al. 2020) and shows its source. "Why this step?" explains it from the guideline, even with no network.
+- **Shows each crewmember's health on a 3D body**, one person at a time, so a non-doctor can see at a glance what is normal, what to watch and what needs action. A measurement card explains each reading: how to take it, why it matters in space (in NASA's own risk terms) and what to do if it is abnormal.
+- **Walks the crew through an emergency** one cited step per screen. Every step comes from a published guideline and shows its source: CPR in microgravity (Hinkelbein et al. 2020), and Earth guidelines for chest pain and seven other problems. "Why this step?" explains it from the guideline, even with no network.
 - **Sends a ground report** automatically and shows when the reply can arrive, given the Mars delay.
 - **Never names a drug or a dose.** Medication is always "per flight surgeon / onboard medical checklist".
 
@@ -43,7 +43,7 @@ Measured on datasets, not on astronauts. Full numbers and how to re-run them: [a
 - No open astronaut wearable stream exists. Normal days come from Earth wearable data (PMData), shaped to look like a crew.
 - The collapse is a Pulse Physiology Engine simulation with no model of a blocked heart artery and a template ECG, labelled "estimate, not validated". Chest pain is crew-reported, not simulated.
 - Accuracy is measured on datasets, not on astronauts. The detection cut-offs were tuned on the same four crews they are measured on, so the false-alert number is optimistic.
-- Published space guidance exists only for CPR. CPR in partial gravity is not covered. The chest-pain steps for an ECG and a ready defibrillator come from an Earth guideline (ESC 2023).
+- Published space guidance exists only for CPR. CPR in partial gravity is not covered. The chest-pain steps for an ECG and a ready defibrillator come from an Earth guideline (ESC 2023), and the seven other protocols come from Earth first-aid and sepsis guidelines. Seizure and decompression sickness are not covered, because no source was found.
 - Most in-flight vital-sign shifts have no real source and are labelled "team value"; none is applied. The one exception is body temperature: +1 °C from a study of astronauts on long missions (Stahn 2017).
 - The Mars delay default (28.5 min one way) exceeds NASA's stated 20 min maximum, by team choice.
 - The female body's muscle, skeleton and vessel layers are approximate (resized from the male model).

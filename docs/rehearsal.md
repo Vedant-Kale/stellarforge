@@ -20,11 +20,13 @@ Optional: `SF_HABITAT_URL=http://127.0.0.1:8765` to run against the habitat serv
 5. Skip mission time for the delay (demo clock): (start the backend with `SF_SIM=1` for this and the reset step) `curl -X POST localhost:8000/api/sim/clock/advance -H "Content-Type: application/json" -d "{\"seconds\":1710}"`.
 6. Console: report has arrived → type a reply (or **Send scripted fallback reply** if the console is too slow) → advance 1710 s again → reply shows on the rescuer's report and is stored as a Label.
 7. Backend down: stop uvicorn → tablets show "Service unavailable — continuing offline" → **Help a crewmate** → offline cited steps. Restart → queue syncs.
-8. Reset between runs: `POST /api/sim/reset`.
+8. Reset between runs: `POST /api/sim/reset`. This is needed: an emergency cannot be closed any other way.
+
+After **Accept** on a manual start, the rescuer also answers "What's happening?" questions; the answers pick the protocol.
 
 ## Checks before going on stage
 ```bash
-backend/.venv/Scripts/python -m pytest contracts backend/tests tools -q   # run each folder separately if conftest names clash
+backend/.venv/bin/python -m pytest backend contracts tools -q   # Windows: backend\.venv\Scripts\python
 cd frontend && npx vitest run && npm run build && npx playwright test
 ```
 - Run once with Wi-Fi physically off (not yet done on the rehearsal machine).

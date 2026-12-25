@@ -2,6 +2,8 @@
 
 From the integration lead, 2026-11-15. Branch `specs-5-integration-and-submission`.
 
+> **Historical (checked 2026-12-25).** The branch is merged. Done since: real content is the default, `SF_RECORDS` and the bare-list crew records work, the cards are wired, the app has Accuracy and Credits pages, body temperature is in the crew B replay, the external-URL test passes, and `playwright.config.ts` no longer has a Windows path. **Still open:** the emergency browser tests assert the stub content, not the real protocols.
+
 ## For the data lead (Spec 1)
 
 1. **Glucose readings from real astronauts (checked).** NASA OSDR **OSD-575** (Inspiration4), file `LSDS-8_Comprehensive_Metabolic_Panel_CMP.upload_SUBMITTED.csv` (25 KB, https://osdr.nasa.gov/bio/repo/data/studies/OSD-575). Same columns as the blood-count file you already read (`ANALYTE, VALUE, RANGE_MIN, RANGE_MAX, UNITS, TEST_TYPE, SUBJECT_ID, SEX, timepoint`).

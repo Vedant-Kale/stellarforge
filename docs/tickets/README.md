@@ -2,6 +2,8 @@
 
 One file per ticket, numbered in dependency order. Each lists the tickets that block it and its acceptance criteria.
 
+> **Checked 2026-12-25.** The event is over. The README says the project was submitted, but nobody ticked the remaining boxes in tickets 01, 13 and 14, and the repo cannot show whether they were done. Ticket 12 (hosted replay) was not started. The code licence and the public repo asked for in ticket 14 are in place; the clinical sign-off and the written SI-use statement are not in the repo.
+
 | Ticket | Blocked by | Status (criteria ticked) |
 |---|---|---|
 | [01: SI-use log and organiser requests](01-si-log-and-organiser-requests.md) | None (can start immediately) | In progress (2/5) |

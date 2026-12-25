@@ -4,7 +4,7 @@
 
 **Blocked by:** 03. Also needs Spec 1 (contracts, replays) and Spec 4 (working emergency flow).
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] A replay file goes in and the expected alerts, status and screens come out (backend: real crew B emergency replay -> Spec 3 emergency Alert, ACT NOW, verdict -> alarm -> record -> steps; browser: real steps and citations render, see below)
 - [x] Both triggers reach the guidance screens (auto from Spec 3 detection on the replay; manual press)

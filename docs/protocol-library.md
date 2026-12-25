@@ -34,8 +34,8 @@ Claude stops at "ready for review". Claude never edits `content/approvers.json`,
 
 | Condition | Protocol | Guidance candidate (to verify in the pack) | Pulse | State | Router |
 |---|---|---|---|---|---|
-| Cardiac arrest / arrhythmia | `microgravity-cpr` | Hinkelbein 2020 | yes | exists, awaiting approval | rows on main |
-| Chest pain | `chest-pain` | ESC 2023 (Earth reference) | check | exists, awaiting approval | `chest-pain-responsive` |
+| Cardiac arrest / arrhythmia | `microgravity-cpr` | Hinkelbein 2020 | yes | approved by Kaustubh 2026-11-15 | `auto-trigger`, `unresponsive-not-breathing`, `arrest-rhythm` |
+| Chest pain | `chest-pain` | ESC 2023 (Earth reference) | check | approved by Kaustubh 2026-11-15 | `chest-pain-responsive` |
 | Fainting / orthostatic intolerance | `fainting` | ERC 2021 First Aid (presyncope) + ERC 2025 (recovery position), verified | check | approved by Kaustubh 2026-11-15 (Earth reference) | `collapse-responsive` |
 | Low blood sugar | `low-blood-sugar` | ERC 2025 First Aid, verified | check | approved by Kaustubh 2026-11-15 (Earth reference) | `*-reported` (team-agreed intake value) |
 | Cabin air: low O₂ / CO₂ build-up (merged) | `cabin-air` | ERC 2025 First Aid (oxygen), verified; NASA-STD-3001 not fetched | yes | approved by Kaustubh 2026-11-15 (Earth reference) | `cabin-alert-*` |
@@ -46,7 +46,15 @@ Claude stops at "ready for review". Claude never edits `content/approvers.json`,
 | Seizure | `seizure` | **no source found** (ERC 2021/2025 First Aid list seizures only as a sign) | no | pending | `*-reported` (team-agreed intake value) |
 | Head injury | `head-injury` | ERC 2025 First Aid (concussion), verified | no | approved by Kaustubh 2026-11-15 (Earth reference) | `*-reported` (team-agreed intake value) |
 
-Condition records are in `content/conditions/<id>.json`. Not done yet for the 9 new conditions: evidence pack, draft steps, review sheet (workflow steps 1–3), signs with likelihood ratios (`signs: []`) and Pulse scenario ids (`null`). These need the guideline full texts; Claude does not quote from memory. Every prior incidence is currently `pending`, a third state beside the spec's "sourced" and "team value" that the linter allows only with no value. Fill one in only from a public IMM/IMPACT paper that prints the value, or label it `team value`.
+Condition records are in `content/conditions/<id>.json`.
+
+**Status on 2026-12-25** (replaces an older note that said no pack or draft existed yet):
+
+- Seven of the nine new conditions have an evidence pack, approved steps and a review sheet. Seizure and decompression sickness have none, because no source was found.
+- The seven new protocols have no recorded "Why this step?" answers (`<id>.recorded.json`) and no Rescuer 1 / Rescuer 2 split (`<id>.roles.json`). Without Ollama, "Why this step?" shows "Not covered, ask ground."
+- Not done for any condition: signs with likelihood ratios (`signs: []`). Most Pulse scenario ids are `null`.
+
+These need the guideline full texts; Claude does not quote from memory. Every prior incidence is currently `pending`, a third state beside the spec's "sourced" and "team value" that the linter allows only with no value. Fill one in only from a public IMM/IMPACT paper that prints the value, or label it `team value`.
 
 ## Team decisions
 

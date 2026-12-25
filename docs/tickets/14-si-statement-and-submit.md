@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 13
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** not ticked (0/7); the README says the project was submitted
 
 - [ ] SI-use statement written from `docs/si-log.md`
 - [ ] Medical sign-off recorded for tickets 03, 05 and 06

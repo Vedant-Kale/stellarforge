@@ -1,6 +1,10 @@
 # Spec: intent-first protocol routing
 
-Status: built on branch `feat/intent-routing` except `cabin-air` content (needs a cited source), the optional free-text intake, and offline routing in the tablet frontend (the bundle already carries the protocols, route table and intake fields). Not yet clinically reviewed.
+Status (2026-12-25): built and merged into `main` (PR #11, extended since). Not yet clinically reviewed.
+
+- **Still not built:** offline routing in the tablet frontend (acceptance criterion 11; the bundle already carries the protocols, route table and intake fields, but the tablet reads only the default protocol), and the optional free-text intake.
+- **Partly built:** the live cabin-alert row exists, but the engine always passes `cabin_alert: False`, so only a rescuer reporting `cabin_alert` reaches `cabin-air` (criterion 4).
+- **Outdated below:** the text describes the plan as first written. `cabin-air` now exists and is approved (ERC 2025 First Aid). The route table now has 15 rows and nine protocols; `content/triage/routes.json` is the truth. "One protocol at startup" describes the code before this work.
 
 ## Problem
 

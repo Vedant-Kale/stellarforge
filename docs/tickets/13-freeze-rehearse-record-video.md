@@ -4,7 +4,7 @@
 
 **Blocked by:** 09, 11
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** in progress (1/4); the event is over, the rest cannot be checked from the repo
 
 - [ ] Freeze called at H24; after that only bug fixes; P0 shipped and P1 cut to the pitch if behind
 - [ ] Script rehearsed twice

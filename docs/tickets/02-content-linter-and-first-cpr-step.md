@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately). Needs the `Protocol` contract from Spec 1, frozen at H2.
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] One CPR step (e.g. "no response → start compressions") stored with `source{guideline, section}`, equipment and rescuers
 - [x] The linter passes on that file

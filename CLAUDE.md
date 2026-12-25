@@ -4,6 +4,8 @@ Read `README.md` once for layout and team rules. Do not re-read it each ticket.
 
 ## Emergency flow work (Spec 4)
 
+> **Outdated paths (2026-12-25).** Spec 4 is finished. `.scratch/emergency-flow/` and `04-emergency-flow.md` are not in this repo, so skip the first two rules and the `PROGRESS.md` rule below. For current status read `PROJECT_REPORT.md`. The safety-skill rule still applies.
+
 - Work one ticket at a time from `.scratch/emergency-flow/issues/NN-*.md`. Read **only that ticket** and the files it touches. Do not load `04-emergency-flow.md` or other tickets unless the ticket is ambiguous; then read only the cited section.
 - Ticket → skill map and recommended order: `.scratch/emergency-flow/SKILL-MAP.md`.
 - Anything touching protocol content, linter, explainer, emergency screens, record access, ground report/console, Labels or offline → load the `emergency-protocol-safety` skill first. Its rules are not traded for speed or tokens.

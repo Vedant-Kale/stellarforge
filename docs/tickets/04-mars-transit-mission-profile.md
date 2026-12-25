@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** in progress (5/6)
 
 - [x] Profile file has every field in the agreed Mission profile shape (Spec 5 fields plus name; Spec 2's frontend assumes {id, name, groundDelayMin} and id mars-transit: flagged to Spec 2)
 - [x] Each value is marked sourced (with link) or "not confirmed: team value"

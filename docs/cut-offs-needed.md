@@ -1,5 +1,7 @@
 # Cut-offs that still need a value in `content/`
 
+> **Outdated as a to-do list (checked 2026-12-25).** Every cut-off now has a value, label and source in `content/profiles/detection-cut-offs.json`, which is the truth. Differences from the suggestions below: `acute_amber` is 4 and `acute_red` is 5 (not 3 and 4), `expected_shift` is +1 °C for body temperature, built up over 75 days, and `min_anchor_sd` was added. The return-to-gravity shift is used by the stand-test form, not by detection. No value has been clinically reviewed. Kept for the reasoning and sources.
+
 From the AI / detection lead (Spec 3), 2026-11-14. For the integration lead, who owns `content/`.
 
 The detection code takes every cut-off below as an input, so no value is written into the code. Each one needs:

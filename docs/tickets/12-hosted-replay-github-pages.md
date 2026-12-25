@@ -4,7 +4,7 @@
 
 **Blocked by:** 08. Done with the data lead.
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** not started
 
 - [ ] Replay demo loads from a public GitHub Pages URL
 - [ ] Emergency flow works from replay files with no backend

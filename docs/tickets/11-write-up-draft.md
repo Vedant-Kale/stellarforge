@@ -4,7 +4,7 @@
 
 **Blocked by:** 07, 10. Also needs Spec 3's accuracy numbers.
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] Explains the problem, the product and the Mars chest-pain story in plain words
 - [x] Includes the accuracy page (measured on datasets, not astronauts) and the Credits

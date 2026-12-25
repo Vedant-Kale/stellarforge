@@ -4,7 +4,7 @@
 
 **Blocked by:** 02. Card layout agreed with Spec 2.
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] One card per chosen Indicator: how[], why{text, hrp_risk, source}, if_abnormal{now, remeasure, tell_crew, tell_ground}, unit, space_note. Six cards in content/cards/ (plus labels and sources). Spec 2's frontend assumes flat strings (how, why, ifAbnormal): flagged to Spec 2
 - [x] Every Why names an HRP risk, or is flagged as uncovered (glucose and body_temperature are uncovered, with a reason)

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status (2026-12-25):** done
 
 - [x] One bound per chosen Indicator: indicator, low, high, label, source. In Spec 3's detection-cut-offs.json: heart_rate, systolic_bp (Spec 3), glucose, body_temperature (added). Sleep and mood have no clinical bound
 - [x] Label is either a space/personal source or "Earth reference, no space data"

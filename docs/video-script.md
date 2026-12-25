@@ -36,6 +36,8 @@ About 3 minutes. Check the length against the Submission Guide (ticket 01). Ever
 
 ## Known gaps before the final take
 
+> **Outdated (checked 2026-12-25).** All of these have since been fixed: the service reads `SF_RECORDS` again and loads the real crew A to D by default, the measurement cards are wired in the app, and the app has its own Accuracy and Credits pages. Kept as a record of the state on 2026-11-15.
+
 - **Blocked on `main` (Spec 1 / Spec 4):** Spec 4 on `main` no longer reads `SF_RECORDS`, so the demo server loads the stub crew records (`cmdr`, `eng`, …), and its `load_records` needs `{"records": [...]}` while Spec 1's `replay/crew-records.json` is a bare list. Until Spec 4 accepts a records path again and the two formats agree, the real crew A–D cannot be served, so `record_demo.mjs` cannot be re-run as written. The committed video was recorded before that change. The demo endpoints also need `SF_SIM=1`.
 
 - **Measurement cards are empty in the app:** Spec 2's `main.tsx` does not pass `cards` yet. Wire `content/cards-frontend.json` (see `docs/notes-from-integration.md`), or skip the card close-up in the morning-check scene.

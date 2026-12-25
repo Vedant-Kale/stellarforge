@@ -1,6 +1,9 @@
 # Medical review sign-off
 
 Every protocol step and Safety bound in StellarForge, for a qualified clinician to check before submission (ticket 14).
+
+> **Status 2026-12-25:** nobody has signed this sheet. The submission date has passed, so the review is now a condition for finishing, not for submitting. Steps for the seven newer protocols are not in the tables here; review them in the linked sheets under "Protocol library review sheets".
+
 The content linter proves each item is cited and free of drug names and doses. It does **not** prove the medicine is right. That is what this sheet is for.
 
 **Scope:** weightless (spacecraft transit, station) only. Partial gravity (Moon base, Mars base, rover) is labelled "not covered by published guidance" in `content/protocols/coverage.json`.

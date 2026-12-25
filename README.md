@@ -32,7 +32,7 @@ It learns each person's own normal, flags drift before it becomes a problem, and
 | False alerts (drift + acute) | 0.16 per crew-day across 567 crew-days |
 | Joint-pattern detector | 0.009 false alerts per crew-day, about 20 times quieter than the per-indicator detector |
 | Readiness forecast | 1.12 points mean error on a 0–10 scale; range covers the true value 89.6 % of the time |
-| Action-plan learning | Reversed 64 % of drifts vs 52 % for the best fixed plan (simulated response) |
+| Action-plan learning | Reversed 64 % of drifts vs 52 % for the best fixed plan (simulated response; a re-run on 2026-12-25 gave 62 % vs 53 %) |
 | Webcam heart rate | 4.9 bpm mean error on 5 UBFC-rPPG subjects |
 
 All numbers are labelled "estimate, not validated", and the known limits are listed in [docs/accuracy.md](docs/accuracy.md).
@@ -46,7 +46,7 @@ Everything is **replay-first**: the web app runs from JSON replay files alone, a
 ```
  replay/*.json   4 crew days (PMData) · Pulse collapse · ISS cabin and dose · Inspiration4 labs
       │
-      ├──────────────► HEALTH APP  (frontend/, index.html)   standalone, no service needed
+      ├──────────────► HEALTH APP  (frontend/, index.html)   reads replay files only; never talks to a service
       │                 3D body glowing by Status · trends and scrubber · forecast · forms · cards · Accuracy and Credits pages
       │                 Emergency button ────────────────┐
       ▼                                                  ▼
@@ -61,7 +61,7 @@ Everything is **replay-first**: the web app runs from JSON replay files alone, a
 
 1. **Normal days** come from Earth wearable data (PMData), shaped into four synthetic crew. Each person's first 14 days set their **Anchor**; a 28-day sliding window is their **Adaptive baseline**.
 2. **Detection** (`backend/detection.py`) raises **Acute** alerts (off the adaptive baseline) and **Drift** alerts (off the Anchor). Readings taken during an alert are held in **Quarantine**. **Status** (green, amber, red) is the worse of the deviation and the **Safety bounds**.
-3. **Emergency**: the Pulse collapse replay trips the auto-detect rule, or anyone presses **Emergency** or **Help a crewmate**. Both open the same flow. Steps come only from the published microgravity CPR guideline, each with its citation. The language model explains why a step exists; it never writes or changes one.
+3. **Emergency**: the Pulse collapse replay trips the auto-detect rule, or anyone presses **Emergency** or **Help a crewmate**. Both open the same flow. An auto-detected arrest goes straight to CPR. After a manual start the rescuer answers short questions, and a fixed table (`content/triage/routes.json`) picks one of nine cited protocols, or says "Not covered by this tool. Contact ground." The CPR steps come from the published microgravity guideline; chest pain and the seven others come mostly from Earth guidelines and are labelled that way. The language model explains why a step exists; it never writes or changes one.
 4. **Mars delay**: the ground report shows a 28.5 minute one-way delay. The Mission clock can run at 1x, 60x or skip, so a 57 minute round trip fits a short demo.
 
 ## Quick start
@@ -69,7 +69,7 @@ Everything is **replay-first**: the web app runs from JSON replay files alone, a
 Needs **Python 3.11+** and **Node.js 20+**. Ollama is optional (see [The explainer](#the-why-this-step-explainer-ollama)).
 
 ```bash
-git clone https://github.com/SCAPE-NASA/stellarforge.git && cd stellarforge
+git clone https://github.com/Vedant-Kale/stellarforge.git && cd stellarforge   # this copy; the team repo is SCAPE-NASA/stellarforge
 
 # 1. Backend (once)
 python3 -m venv backend/.venv
@@ -115,7 +115,14 @@ backend/.venv/bin/python backend/service.py --db /tmp/habitat.sqlite \
 SF_HABITAT_URL=http://127.0.0.1:8765 backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --port 8000
 ```
 
-The habitat service plays the replay on the Mission clock, runs detection, and pushes Alerts and Triggers; the emergency service then follows its clock. `tools/demo/demo_collapse.py` runs the same detection on the crew B collapse and writes the Alert and Trigger the demo recorder posts.
+The habitat service plays the replay on the Mission clock, runs detection, and pushes Alerts and Triggers; the emergency service then follows its clock. The collapse starts about 35 mission minutes into this replay; to reach it quickly, skip to the first event and speed up:
+
+```bash
+curl -X POST localhost:8765/clock/skip
+curl -X POST localhost:8765/clock/speed -d '{"speed": 60}'      # the crew alarm rings about 35 s later
+```
+
+The health app does not read from this service, so daily-loop alerts, joint-pattern alerts and the daily briefing have no screen yet. `tools/demo/demo_collapse.py` runs the same detection on the crew B collapse and writes the Alert and Trigger the demo recorder posts.
 
 ### The "Why this step?" explainer (Ollama)
 
@@ -125,22 +132,22 @@ The explainer needs a local [Ollama](https://ollama.com). The backend starts it 
 ollama pull llama3.2:3b     # about 2 GB, once
 ```
 
-Without Ollama the button still works and shows a pre-written, labelled **recorded answer**. Details and settings: [docs/explainer.md](docs/explainer.md).
+Without Ollama the button still works. For CPR and chest pain it shows a pre-written, labelled **recorded answer**; the other seven protocols have no recorded answers yet, so it shows "Not covered, ask ground." Details and settings: [docs/explainer.md](docs/explainer.md).
 
 ## Tests and checks
 
 ```bash
-backend/.venv/bin/python -m pytest backend contracts tools    # 693 tests, 7 skip without raw datasets
+backend/.venv/bin/python -m pytest backend contracts tools    # 979 tests; those that need raw datasets skip
 backend/.venv/bin/python tools/content_lint.py                # every step and bound sourced; no drugs or doses
 backend/.venv/bin/python tools/lint_content.py --deny tools/drug-denylist.txt   # emergency-protocol linter
 cd frontend
-npx tsc && npm test                                           # typecheck and 247 unit tests
+npx tsc && npm test                                           # typecheck and 276 unit tests
 npx playwright install chromium                               # once
 npm run test:e2e                                              # health app in a real browser
 PYTHON=../backend/.venv/bin/python npm run test:e2e:emergency # emergency flow against the real service
 ```
 
-The 7 skipped tests need the raw datasets, which are not in the repo (see [Data](#data)).
+Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 975 passed and 4 skipped in Python, 276 passed in Vitest, 45 passed and 1 parked in the health-app browser tests, 4 passed in the emergency browser tests (these use the stub protocol, not the real one). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
 
 ## Data
 
@@ -166,7 +173,7 @@ All optional. Defaults run the real content.
 | `SF_SIM` | off | `1` enables `/api/sim/*` (demo clock skip, reset, replay). Never leave on outside a rehearsal. |
 | `SF_PROTOCOL` / `SF_PROFILE` / `SF_RECORDS` | `microgravity-cpr` / `mars_transit` / `replay/crew-records.json` | Set to `stub-protocol` / `stub-mars` / `replay/stub-crew-records.json` for the non-clinical test doubles |
 | `SF_HABITAT_URL` | none | Follow a habitat service's Mission clock and post Triggers to it |
-| `SF_DB` | in memory | SQLite file for the emergency service |
+| `SF_DB` | in memory | SQLite file for the emergency service. Stores events, reports and Labels; an open emergency is not restored after a restart |
 | `SF_CLOCK_SPEED` | `1` | Mission clock speed |
 | `SF_OLLAMA_MODEL` / `SF_OLLAMA_URL` | `llama3.2:3b` / `http://127.0.0.1:11434` | Explainer model and server |
 | `SF_OLLAMA_AUTOSTART` | on | `0` stops the backend starting a local Ollama |
@@ -185,11 +192,15 @@ docs/        Start at docs/README.md; plan coverage, datasets, accuracy, write-u
 
 ## Status against the plan
 
-The P0 slice works end to end and the demo records all 13 scenes. Known gaps against the plan, with the full table in [docs/plan-coverage.md](docs/plan-coverage.md):
+Audited on 2026-12-25; the catch-up report with every feature, problem and open question is [PROJECT_REPORT.md](PROJECT_REPORT.md). The P0 emergency slice works end to end. Known gaps against the plan, with the full table in [docs/plan-coverage.md](docs/plan-coverage.md):
 
-- Missing: the **daily briefing sentence**, **check-in streaks**, hosted replay on GitHub Pages.
-- Partial: webcam heart rate has an algorithm and accuracy test but no morning-check screen.
-- Not done: clinical review of the protocol and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
+- Missing: **check-in streaks**, hosted replay on GitHub Pages.
+- Built but with no screen: the **daily briefing sentence**, webcam heart rate, and the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
+- Does not work in the shipped app: the **cabin CO₂ banner**. Its limit (`co2_limit`) was never added to `content/profiles/`, so it never shows.
+- Partial: the stand-test and post-EVA forms are not saved (gone on reload); the profile switcher changes only the name and delay; offline tablets offer the CPR steps only.
+- An emergency cannot be closed once opened, and an open one is lost if the service restarts.
+- Placeholder text still visible: the ground report's "likely questions" and the console's scripted reply.
+- Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
 - **Future scope: the Collapse Copilot.** Its architecture is built and tested (briefing, rescuer choice, hash-chained decision record, ground-report section, L0 airway rule, L3 investigator, HotSummary adapter), but it is **off by default** (`content/copilot/copilot.json`). It needs training data and evaluation (scenario generator, L1/L2 ranking, golden replays, degraded modes) before it may advise a rescuer. With it off, routing and the approved protocols work as without it.
 
 ## Working rules
@@ -206,7 +217,7 @@ The P0 slice works end to end and the demo records all 13 scenes. Known gaps aga
 - No hardware. All live data is simulated or replayed.
 - No open astronaut wearable stream exists, so normal days are Earth wearable data.
 - The collapse is a Pulse approximation with no ischemia model and a template ECG. Chest pain is crew-reported.
-- Published space guidance exists only for CPR. Partial-gravity CPR (Moon, Mars) is not covered.
+- Published space guidance exists only for CPR. The other protocols are mostly Earth guidance. Partial-gravity CPR (Moon, Mars), seizure and decompression sickness are not covered.
 - Accuracy is measured on datasets, not real astronauts.
 - The emergency service trusts who a tablet says it is (`crew=`, `actor=`, `viewer=`). There is no sign-in, so it is for a trusted habitat network only; the access log shows who asked, not who was verified.
 
