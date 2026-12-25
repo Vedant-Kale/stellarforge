@@ -90,7 +90,7 @@ Three upgrade specs followed the original plan. They are kept outside this repo.
 - The emergency service trusts who a tablet says it is (no sign-in); see the README limits.
 - Two content linters overlap (`tools/lint_content.py`, `tools/content_lint.py`).
 - The emergency backend (`backend/app/`) has its own store, clock and replay code beside Spec 1's (`backend/store.py`, `mission_clock.py`).
-- An open emergency cannot be closed, and it lives only in memory, so a service restart loses it (checked live on 2026-12-25).
+- Fixed 2026-12-25: an emergency can be closed with a reason, and an open one survives a service restart.
 - There is no CI; nothing runs the tests automatically.
 - Fixed 2026-12-25: the emergency browser tests now run on the real protocols, crew and profile.
 - The auto-detect Trigger reaches the emergency service through the demo driver (`tools/demo/demo_collapse.py`) or the habitat service wiring (`SF_HABITAT_URL`), not through the health app.
