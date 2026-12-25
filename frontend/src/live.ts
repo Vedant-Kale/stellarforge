@@ -11,9 +11,16 @@ export interface SavedCheck {
 }
 export type NewCheck = Omit<SavedCheck, "t">;
 
+/** The service's comparison of this person with their own normal, in words. No lines: nothing compared yet. */
+export interface Briefing {
+  t: MissionTime;
+  lines: string[];
+}
+
 /** The optional live connection for one person. Without it the app runs from replay files alone. */
 export interface Live {
   checks(): Promise<SavedCheck[]>;
+  briefing(): Promise<Briefing>;
   save(check: NewCheck): Promise<SavedCheck>;
 }
 
@@ -38,8 +45,10 @@ export function liveFrom(param: string | null, crew: string): Live | null {
     if (!res.ok) throw new Error(body?.error ?? `the habitat service answered ${res.status}`);
     return body as T;
   }
+  const own = (what: string) => `/${what}/${encodeURIComponent(crew)}?requester=${encodeURIComponent(crew)}`;
   return {
-    checks: () => call(`/checks/${encodeURIComponent(crew)}?requester=${encodeURIComponent(crew)}`),
+    checks: () => call(own("checks")),
+    briefing: () => call(own("briefing")),
     // keepalive: a warning sign opens the emergency page at once, and the save must outlive this one.
     save: (check) => call("/check", {
       method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...check, crew }),

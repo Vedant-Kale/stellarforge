@@ -15,7 +15,9 @@ const saved: SavedCheck = {
   ] as SavedCheck["readings"],
 };
 const keeps = () => vi.fn(async (c: NewCheck): Promise<SavedCheck> => ({ ...c, t: 95_000 }));
-const service = (over: Partial<Live> = {}): Live => ({ checks: async () => [saved], save: keeps(), ...over });
+const service = (over: Partial<Live> = {}): Live => ({
+  checks: async () => [saved], briefing: async () => ({ t: 90_000, lines: ["All indicators within your normal."] }), save: keeps(), ...over,
+});
 function show(live: Live | null, onEmergency = vi.fn()) {
   render(<App {...marsMission()} bodyScene={fakeBodyScene().factory} live={live} onEmergency={onEmergency} />);
   return onEmergency;
@@ -77,6 +79,13 @@ describe("saved checks", () => {
     expect(screen.getByLabelText("Heart rate (bpm)")).toHaveValue("90");
   });
 
+  it("shows a saved post-EVA note once", async () => {
+    show(service({ checks: async () => [], save: async (c) => ({ ...c, t: 95_000, note: "Sore wrist." }) }));
+    await postEva("No");
+    expect(await screen.findAllByText(/Sore wrist\./)).toHaveLength(1);
+    expect(screen.queryByRole("list", { name: "Notes" })).toBeNull();
+  });
+
   it("opens the emergency flow for a warning sign without waiting for the save", async () => {
     const onEmergency = show(service({ save: vi.fn(() => new Promise<SavedCheck>(() => {})) }));
     await postEva("Yes");
@@ -93,6 +102,33 @@ describe("saved checks", () => {
     expect(screen.queryByRole("region", { name: "Saved checks" })).toBeNull();
     await click("Log stand test");
     expect(screen.getByText(/Not connected: these answers are not saved/)).toBeInTheDocument();
+  });
+});
+
+describe("daily briefing", () => {
+  const panel = () => screen.findByRole("region", { name: "Daily briefing" });
+
+  it("shows the service's words and the time they are from", async () => {
+    show(service({ briefing: async () => ({ t: 90_000, lines: ["resting heart rate +6 bpm over 9 days"] }) }));
+    expect(await panel()).toHaveTextContent("Resting heart rate +6 bpm over 9 days");
+    expect(await panel()).toHaveTextContent("Compared with your own normal by the habitat service");
+  });
+
+  it("says when everything is normal", async () => {
+    show(service());
+    expect(await panel()).toHaveTextContent("All indicators within your normal.");
+  });
+
+  it("does not call an unmeasured person normal", async () => {
+    show(service({ briefing: async () => ({ t: 0, lines: [] }) }));
+    expect(await panel()).toHaveTextContent("Nothing measured yet");
+  });
+
+  it("shows nothing without a connection, and no alarm when the service is down", async () => {
+    show(service({ briefing: async () => { throw new Error("down"); } }));
+    await within(list()).findByText(/post eva heart rate/);
+    expect(screen.queryByRole("region", { name: "Daily briefing" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

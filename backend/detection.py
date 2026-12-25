@@ -90,7 +90,14 @@ class Detection:
                                    "status": tier, "urgency": urgency("acute", tier), "likely_causes": [], "t": p["t"]})]
 
     def briefing(self, crew: str) -> list[str]:
-        return briefing(self.baselines[crew])
+        """[] until one Indicator was compared with the person's normal: nothing measured is not "normal"."""
+        a = self.baselines[crew]
+        if not a.drift and not any(c == crew for c, _ in self.breached):
+            return []
+        # The drift text alone would say "normal" during a sudden change or outside a Safety bound.
+        sudden = {i for i, kind in a.raised if kind == "acute"} | {i for c, i in self.breached if c == crew}
+        outside = [f"{i.replace('_', ' ')} outside your normal range" for i in sorted(sudden)]
+        return outside + briefing(a) if not outside or any(r["tier"] != "green" for r in a.drift.values()) else outside
 
     def on_label(self, label: dict) -> list[dict]:
         """A crew tag in label["note"]: "false alarm" / "normal" release held Readings, "confirmed event" stores them."""

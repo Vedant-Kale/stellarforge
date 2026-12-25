@@ -18,7 +18,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 | Trend charts with baseline band, alert markers, scrubber | Done | `frontend/src/charts/` |
 | Baseline A: Acute and Drift alerts, Anchor, CuSum | Done | `backend/baseline_a.py`, `backend/detection.py` |
 | Quarantine | Done | `backend/baseline_a.py` |
-| **Daily briefing text** ("resting heart rate +6 bpm over 9 days") | **Partial** | Corrected 2026-12-25: the sentence is generated and tested (`briefing()` in `backend/baseline_a.py`, also on `Detection` and `DailyLoop`), but no endpoint serves it and no screen shows it. The first check wrongly said no code existed. |
+| **Daily briefing text** ("resting heart rate +6 bpm over 9 days") | Done | `GET /briefing/<crew>` in the habitat service, shown on the home screen when connected (`frontend/src/home/DailyBriefing.tsx`). Tests in `backend/tests/test_briefing.py` and `frontend/src/home/live.test.tsx` |
 | Auto-detect rule, manual Emergency button, same flow | Done | `backend/detection.py`, `backend/app/flow.py`, Spec 4 e2e |
 | Urgency verdict, 15 s crew alarm (sound plus visual) | Done | `backend/app/flow.py`, `frontend/src/emergency/alarm.ts` |
 | Rescuer takeover, access log, likely contributors | Done | `backend/app/flow.py` |

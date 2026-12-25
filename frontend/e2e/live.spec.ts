@@ -32,6 +32,7 @@ test("a stand test is still there after a reload, once", async ({ page }) => {
   await page.goto(`/?live=${port}`);
   const list = page.getByRole("region", { name: "Saved checks" });
   await expect(list).toContainText("None yet.");
+  await expect(page.getByRole("region", { name: "Daily briefing" })).toContainText("Nothing measured yet");
   await page.getByRole("button", { name: "Log stand test" }).click();
   await page.getByLabel("Lying heart rate (bpm)").fill("60");
   await page.getByLabel("Standing heart rate (bpm)").fill("82");

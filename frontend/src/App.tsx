@@ -12,8 +12,9 @@ import { HealthSummary } from "./home/HealthSummary";
 import { TaskList, type CrewForm, type CrewNote } from "./home/TaskList";
 import { StandTestForm } from "./forms/StandTestForm";
 import { PostEvaForm } from "./forms/PostEvaForm";
+import { DailyBriefing } from "./home/DailyBriefing";
 import { SavedChecks } from "./home/SavedChecks";
-import { newCheckId, type Live, type SavedCheck } from "./live";
+import { newCheckId, type Briefing, type Live, type SavedCheck } from "./live";
 import { Trends } from "./charts/Trends";
 import { ActionButtons, type EmergencyRequest } from "./home/ActionButtons";
 import { Body } from "./body/Body";
@@ -96,11 +97,14 @@ export function App({
   const [form, setForm] = useState<CrewForm | null>(null);
   const closeForm = useCallback(() => setForm(null), []);
   const [saved, setSaved] = useState<SavedCheck[] | null>(null);
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [savedError, setSavedError] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
     setSaved(null);
     setSavedError(null);
+    setBriefing(null);
+    live?.briefing().then((b) => current && setBriefing(b), () => undefined); // Saved checks says when the service is down
     live?.checks().then((c) => current && setSaved(c), (e: Error) => current && setSavedError(e.message));
     return () => { current = false; };
   }, [live]);
@@ -115,7 +119,7 @@ export function App({
     return live.save({ id: checkId.current, kind, readings, note }).then((check) => {
       setSaved((s) => [...(s ?? []).filter((c) => c.id !== check.id), check]);
       setSavedError(null);
-      log(readings, note);
+      log(readings); // the note is in Saved checks
     });
   };
   // Logged at the mission time now (the end of the replay), and the screen returns to now.
@@ -205,6 +209,7 @@ export function App({
             }}
           />
           <Trends replay={replay} crew={crew} state={state} range={range} onScrub={setT} />
+          {briefing && <DailyBriefing briefing={briefing} />}
           <TaskList tasks={state.tasks} notes={notes} onLog={openForm} />
           {live && <SavedChecks checks={saved} error={savedError} />}
         </div>

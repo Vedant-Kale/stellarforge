@@ -15,6 +15,7 @@ Transport: Server-Sent Events over the Python standard library (no extra depende
   GET  /hot_summary/<crew>?requester=<id>[&emergency=1]  Spec 2 HotSummary (others' only in emergency, logged)
   POST /reading /trigger /label /ground_reply  JSON body
   GET  /checks/<crew>?requester=<id>           that person's own saved self-checks (nobody else's)
+  GET  /briefing/<crew>?requester=<id>         that person's own daily briefing
   POST /check                                  one self-check: its Readings and note, all or nothing
   POST /form /location                         Spec 2 provisional shapes (backend/crew_data.py)
   POST /clock/speed {"speed": 1|60}            POST /clock/skip
@@ -92,6 +93,20 @@ class HabitatService:
             raise ValueError("Stored state belongs to different replay files; use a new database to start fresh")
         self._delivered = row[1]
         self.clock = MissionClock(start=row[2], speed=row[3], monotonic=monotonic)
+        self._relearn()
+
+    def _relearn(self):
+        """After a restart: give detection the stored history again, or it would call a person with a running drift
+        normal. What it makes from it was pushed before the restart, so it is dropped here."""
+        if self.detection is None:
+            return
+        history = [{"t": doc["t"], "type": kind, "payload": doc}
+                   for kind in ("reading", *PROVISIONAL, "label") for doc in self.store.query(kind)]
+        for message in sorted(history, key=lambda m: m["t"]):
+            if message["type"] == "label":
+                self._detected(self.detection.on_label, message["payload"])
+            else:
+                self._detected(self.detection.on_message, message)
 
     # ---- windows -------------------------------------------------------------
     def subscribe(self, window, callback):
@@ -244,6 +259,15 @@ class HabitatService:
             if requester != crew_id:
                 raise PermissionError("Saved checks open only for the person who did them")
             return self.store.query("check", crew=crew_id)
+
+    def briefing(self, crew_id, requester):
+        """The daily briefing in words, for that person only. No lines: nothing has been compared yet."""
+        with self._lock:
+            if crew_id not in self._crew:
+                raise KeyError(crew_id)
+            if requester != crew_id:
+                raise PermissionError("A briefing opens only for the person it is about")
+            return {"t": self.clock.now(), "lines": self.detection.briefing(crew_id) if self.detection else []}
 
     def post_trigger(self, doc):
         with self._lock:
@@ -405,6 +429,9 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/checks/"):
             requester = query.get("requester", [""])[0]
             return self._guarded(lambda: svc.checks(url.path[len("/checks/"):], requester))
+        if url.path.startswith("/briefing/"):
+            requester = query.get("requester", [""])[0]
+            return self._guarded(lambda: svc.briefing(url.path[len("/briefing/"):], requester))
         if url.path.startswith("/hot_summary/"):
             crew_id = url.path[len("/hot_summary/"):]
             requester = query.get("requester", [""])[0]
