@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CardContent, CrewRecord, IndicatorId, Reading, ReplayFile } from "./contracts";
 import { isNumeric, missionStateAt, replayRange, seriesOf, type NumericReading } from "./replay/state";
 import { MeasurementCard } from "./home/MeasurementCard";
@@ -12,6 +12,8 @@ import { HealthSummary } from "./home/HealthSummary";
 import { TaskList, type CrewForm, type CrewNote } from "./home/TaskList";
 import { StandTestForm } from "./forms/StandTestForm";
 import { PostEvaForm } from "./forms/PostEvaForm";
+import { SavedChecks } from "./home/SavedChecks";
+import { newCheckId, type Live, type SavedCheck } from "./live";
 import { Trends } from "./charts/Trends";
 import { ActionButtons, type EmergencyRequest } from "./home/ActionButtons";
 import { Body } from "./body/Body";
@@ -52,6 +54,7 @@ export function App({
   profiles = CONTENT_PROFILES,
   onReadings = () => {},
   watchEmergency = false,
+  live = null,
 }: {
   replay: ReplayFile;
   /** The Crew record the replay belongs to (sex picks the body; anchor gives "your normal"). */
@@ -67,6 +70,8 @@ export function App({
   onReadings?: (readings: Reading[], note?: string) => void;
   /** Pop up when another crew member needs help (asks the emergency service; off in replay-only use and tests). */
   watchEmergency?: boolean;
+  /** Optional connection to the habitat service, which keeps the forms. Null: nothing is saved. */
+  live?: Live | null;
 }) {
   // Readings logged on this screen join the replay, so every part of the app shows them.
   const [logged, setLogged] = useState<Reading[]>([]);
@@ -90,6 +95,29 @@ export function App({
   const profile = profileFor(profileId, profiles);
   const [form, setForm] = useState<CrewForm | null>(null);
   const closeForm = useCallback(() => setForm(null), []);
+  const [saved, setSaved] = useState<SavedCheck[] | null>(null);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setSaved(null);
+    setSavedError(null);
+    live?.checks().then((c) => current && setSaved(c), (e: Error) => current && setSavedError(e.message));
+    return () => { current = false; };
+  }, [live]);
+  const checkId = useRef("");
+  const openForm = (kind: CrewForm) => {
+    checkId.current = newCheckId();
+    setForm(kind);
+  };
+  /** Connected: shown here only once the service has it. The returned promise fails if it was not saved. */
+  const submit = (kind: CrewForm) => (readings: Reading[], note?: string) => {
+    if (!live) return log(readings, note);
+    return live.save({ id: checkId.current, kind, readings, note }).then((check) => {
+      setSaved((s) => [...(s ?? []).filter((c) => c.id !== check.id), check]);
+      setSavedError(null);
+      log(readings, note);
+    });
+  };
   // Logged at the mission time now (the end of the replay), and the screen returns to now.
   const log = (readings: Reading[], note?: string) => {
     setLogged((l) => [...l, ...readings]);
@@ -177,7 +205,8 @@ export function App({
             }}
           />
           <Trends replay={replay} crew={crew} state={state} range={range} onScrub={setT} />
-          <TaskList tasks={state.tasks} notes={notes} onLog={setForm} />
+          <TaskList tasks={state.tasks} notes={notes} onLog={openForm} />
+          {live && <SavedChecks checks={saved} error={savedError} />}
         </div>
       </main>
       {/* After main so Emergency stays first in the tab order; CSS shows it at the top. */}
@@ -196,12 +225,13 @@ export function App({
           onClose={closeCard}
         />
       )}
-      {form === "stand-test" && <StandTestForm crew={crew} t={range[1]} onSave={log} onClose={closeForm} />}
+      {form === "stand-test" && <StandTestForm crew={crew} t={range[1]} onSave={submit("stand-test")} onClose={closeForm} saves={!!live} />}
       {form === "post-eva" && (
         <PostEvaForm
           crew={crew.id}
           t={range[1]}
-          onSave={log}
+          onSave={submit("post-eva")}
+          saves={!!live}
           onClose={closeForm}
           onWarningSign={() => onEmergency("emergency")}
         />

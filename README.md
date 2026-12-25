@@ -124,7 +124,9 @@ curl -X POST localhost:8765/clock/skip
 curl -X POST localhost:8765/clock/speed -d '{"speed": 60}'      # the crew alarm rings about 35 s later
 ```
 
-The health app does not read from this service, so daily-loop alerts, joint-pattern alerts and the daily briefing have no screen yet. `tools/demo/demo_collapse.py` runs the same detection on the crew B collapse and writes the Alert and Trigger the demo recorder posts.
+To keep the stand test and post-EVA answers, open the health app with `?live=1` (http://localhost:8000/?live=1), or `?live=<port>` for another port. Saved checks are listed on the home screen, for that person only, stamped with this service's Mission clock. Without `?live` the app needs no service, and the forms say that answers are not saved. The service answers browsers only from the local app (ports 8000, 5173 and 4173; add others with `--allow-origin`).
+
+The health app does not read anything else from this service, so daily-loop alerts, joint-pattern alerts and the daily briefing have no screen yet. `tools/demo/demo_collapse.py` runs the same detection on the crew B collapse and writes the Alert and Trigger the demo recorder posts.
 
 ### The "Why this step?" explainer (Ollama)
 
@@ -139,17 +141,17 @@ Without Ollama the button still works. For CPR and chest pain it shows a pre-wri
 ## Tests and checks
 
 ```bash
-backend/.venv/bin/python -m pytest backend contracts tools    # 1036 tests; those that need raw datasets skip
+backend/.venv/bin/python -m pytest backend contracts tools    # 1059 tests; those that need raw datasets skip
 backend/.venv/bin/python tools/content_lint.py                # every step and bound sourced; no drugs or doses
 backend/.venv/bin/python tools/lint_content.py --deny tools/drug-denylist.txt   # emergency-protocol linter
 cd frontend
-npx tsc && npm test                                           # typecheck and 320 unit tests
+npx tsc && npm test                                           # typecheck and 334 unit tests
 npx playwright install chromium                               # once
 npm run test:e2e                                              # health app in a real browser
 PYTHON=../backend/.venv/bin/python npm run test:e2e:emergency # emergency flow against the real service
 ```
 
-Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 1032 passed and 4 skipped in Python, 320 passed in Vitest, 46 passed in the health-app browser tests, 5 passed in the emergency browser tests (real protocols, crew and profile). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
+Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 1055 passed and 4 skipped in Python, 334 passed in Vitest, 47 passed in the health-app browser tests, 5 passed in the emergency browser tests (real protocols, crew and profile). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
 
 ## Data
 
@@ -198,7 +200,7 @@ Audited on 2026-12-25; the catch-up report with every feature, problem and open 
 
 - Missing: **check-in streaks**, hosted replay on GitHub Pages.
 - Built but with no screen: the **daily briefing sentence**, webcam heart rate, and the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
-- Partial: the stand-test and post-EVA forms are not saved (gone on reload); the profile switcher changes only the name and delay.
+- Partial: the stand-test and post-EVA answers are saved only with the habitat service connected (`?live=1`); the profile switcher changes only the name and delay.
 - Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
 - **Future scope: the Collapse Copilot.** Its architecture is built and tested (briefing, rescuer choice, hash-chained decision record, ground-report section, L0 airway rule, L3 investigator, HotSummary adapter), but it is **off by default** (`content/copilot/copilot.json`). It needs training data and evaluation (scenario generator, L1/L2 ranking, golden replays, degraded modes) before it may advise a rescuer. With it off, routing and the approved protocols work as without it.
 

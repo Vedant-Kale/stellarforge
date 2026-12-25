@@ -1,0 +1,113 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { liveFrom, type Live, type NewCheck, type SavedCheck } from "../live";
+import { fakeBodyScene } from "../test/fakeBodyScene";
+import { marsMission } from "../test/replay";
+
+const saved: SavedCheck = {
+  id: "old", kind: "post-eva", t: 90_000, note: "Left glove tight.",
+  readings: [
+    { crew: "A", indicator: "post_eva_heart_rate", value: 88, unit: "bpm", t: 90_000, source: "manual", confidence: 1, state: "released" },
+    { crew: "A", indicator: "joint_pain", value: 1, unit: "yes/no", t: 90_000, source: "manual", confidence: 1, state: "released" },
+    { crew: "A", indicator: "tingling", value: 0, unit: "yes/no", t: 90_000, source: "manual", confidence: 1, state: "released" },
+  ] as SavedCheck["readings"],
+};
+const keeps = () => vi.fn(async (c: NewCheck): Promise<SavedCheck> => ({ ...c, t: 95_000 }));
+const service = (over: Partial<Live> = {}): Live => ({ checks: async () => [saved], save: keeps(), ...over });
+function show(live: Live | null, onEmergency = vi.fn()) {
+  render(<App {...marsMission()} bodyScene={fakeBodyScene().factory} live={live} onEmergency={onEmergency} />);
+  return onEmergency;
+}
+const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+const list = () => screen.getByRole("region", { name: "Saved checks" });
+
+async function standTest() {
+  await click("Log stand test");
+  for (const [label, value] of [["Lying heart rate (bpm)", "60"], ["Standing heart rate (bpm)", "80"], ["Standing systolic blood pressure (mmHg)", "120"]]) {
+    await userEvent.type(screen.getByLabelText(label), value);
+  }
+  await click("Save");
+}
+async function postEva(warning: "Yes" | "No") {
+  await click("Log post-EVA check");
+  const dialog = screen.getByRole("dialog");
+  await userEvent.type(within(dialog).getByLabelText("Heart rate (bpm)"), "90");
+  await userEvent.click(within(dialog).getByRole("radio", { name: "2" }));
+  for (const group of within(dialog).getAllByRole("radiogroup").slice(1)) {
+    const answer = group.getAttribute("aria-labelledby")!.endsWith("numbness") ? warning : "No";
+    await userEvent.click(within(group).getByRole("radio", { name: answer }));
+  }
+  await click("Save");
+}
+
+describe("saved checks", () => {
+  it("lists what the service kept, with its note and only the symptoms that were there", async () => {
+    show(service());
+    expect(await within(list()).findByText(/post eva heart rate 88 bpm, joint pain/)).toHaveTextContent("Note: Left glove tight.");
+    expect(list()).not.toHaveTextContent("tingling");
+  });
+
+  it("saves a stand test and shows it once", async () => {
+    const save = keeps();
+    show(service({ save }));
+    await standTest();
+    expect(await screen.findByText("Saved. How today compares")).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0][0]).toMatchObject({ kind: "stand-test" });
+    expect(within(list()).getAllByText(/Stand test/)).toHaveLength(1);
+  });
+
+  it("keeps the answers when a save fails, and a retry reuses the same check id", async () => {
+    const save = keeps().mockRejectedValueOnce(new Error("the habitat service does not answer"));
+    show(service({ save }));
+    await standTest();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not saved: the habitat service does not answer.");
+    expect(screen.getByLabelText("Standing heart rate (bpm)")).toHaveValue("80");
+    await click("Save");
+    expect(await screen.findByText("Saved. How today compares")).toBeInTheDocument();
+    expect(save.mock.calls[0][0].id).toBe(save.mock.calls[1][0].id);
+  });
+
+  it("keeps the post-EVA form open when its save fails", async () => {
+    show(service({ save: vi.fn(async () => { throw new Error("no answer"); }) }));
+    await postEva("No");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not saved: no answer.");
+    expect(screen.getByLabelText("Heart rate (bpm)")).toHaveValue("90");
+  });
+
+  it("opens the emergency flow for a warning sign without waiting for the save", async () => {
+    const onEmergency = show(service({ save: vi.fn(() => new Promise<SavedCheck>(() => {})) }));
+    await postEva("Yes");
+    expect(onEmergency).toHaveBeenCalledWith("emergency");
+  });
+
+  it("says when the service does not answer", async () => {
+    show(service({ checks: vi.fn(async () => { throw new Error("the habitat service does not answer"); }) }));
+    expect(await within(list()).findByRole("alert")).toHaveTextContent("Not available: the habitat service does not answer.");
+  });
+
+  it("without a connection, shows no list and says the answers are not saved", async () => {
+    show(null);
+    expect(screen.queryByRole("region", { name: "Saved checks" })).toBeNull();
+    await click("Log stand test");
+    expect(screen.getByText(/Not connected: these answers are not saved/)).toBeInTheDocument();
+  });
+});
+
+describe("the connection", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([null, "", "0x1", "https://evil.example", "8765@evil.example", "evil"])("is off for ?live=%s", (param) => {
+    expect(liveFrom(param, "A")).toBeNull();
+  });
+
+  it("only ever talks to this computer", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { urls.push(url); return new Response("[]"); }));
+    await liveFrom("1", "A")!.checks();
+    await liveFrom("9000", "A")!.checks();
+    expect(urls).toEqual(["http://127.0.0.1:8765/checks/A?requester=A", "http://127.0.0.1:9000/checks/A?requester=A"]);
+  });
+});

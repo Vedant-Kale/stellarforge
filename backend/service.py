@@ -14,8 +14,11 @@ Transport: Server-Sent Events over the Python standard library (no extra depende
   GET  /crew/<id>?requester=<id>[&emergency=1] crew record (others' only in emergency, logged)
   GET  /hot_summary/<crew>?requester=<id>[&emergency=1]  Spec 2 HotSummary (others' only in emergency, logged)
   POST /reading /trigger /label /ground_reply  JSON body
+  GET  /checks/<crew>?requester=<id>           that person's own saved self-checks (nobody else's)
+  POST /check                                  one self-check: its Readings and note, all or nothing
   POST /form /location                         Spec 2 provisional shapes (backend/crew_data.py)
   POST /clock/speed {"speed": 1|60}            POST /clock/skip
+Browsers may call it only from the local app (ALLOWED_ORIGINS, or --allow-origin).
 
 Run: python backend/service.py --db habitat.sqlite --replay replay/a.json --crew crew.json
 """
@@ -40,6 +43,10 @@ from store import Store  # noqa: E402
 from validate import validate  # noqa: E402
 
 WINDOWS = ("patient", "rescuer", "ground")
+CHECK_KINDS = ("stand-test", "post-eva")
+MAX_NOTE_CHARS = 2000
+# The local app: served by the emergency service, `npm run dev` and `vite preview`.
+ALLOWED_ORIGINS = frozenset(f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (8000, 5173, 4173))
 EVENT_CONTRACTS = {"reading": "Reading", "trigger": "Trigger"}
 
 
@@ -191,6 +198,53 @@ class HabitatService:
             self.store.add("reading", doc)
             self._push_and_detect({"t": doc["t"], "type": "reading", "payload": doc})
 
+    def post_check(self, doc):
+        """Save one self-check. The service's Mission clock stamps it: the app may be showing a replay of another day.
+        The app's check id makes a retry safe: the same check is stored once."""
+        crew, kind, check_id = doc.get("crew"), doc.get("kind"), doc.get("id")
+        readings, note = doc.get("readings"), doc.get("note")
+        if crew not in self._crew:
+            raise KeyError(crew)
+        if kind not in CHECK_KINDS:
+            raise ValueError(f"kind must be one of {CHECK_KINDS}")
+        if not isinstance(check_id, str) or not check_id:
+            raise ValueError("a check needs an id")
+        if note is not None and (not isinstance(note, str) or len(note) > MAX_NOTE_CHARS):
+            raise ValueError(f"note must be text of at most {MAX_NOTE_CHARS} characters")
+        if not isinstance(readings, list) or not readings or not all(isinstance(r, dict) for r in readings):
+            raise ValueError("a check needs readings")
+        with self._lock:
+            stored = next((c for c in self.store.query("check", crew=crew) if c["id"] == check_id), None)
+            if stored:
+                return stored
+            t = self.clock.now()
+            readings = [{**r, "t": t} for r in readings]
+            for r in readings:
+                validate("Reading", r)
+            if any(r["crew"] != crew for r in readings):
+                raise ValueError("every reading must belong to the person who did the check")
+            check = {"id": check_id, "crew": crew, "kind": kind, "t": t, "readings": readings, **({"note": note} if note else {})}
+            try:
+                for r in readings:
+                    self.store.add("reading", r, commit=False)
+                self.store.add("check", check, commit=False)
+                self.store.conn.commit()
+            except BaseException:
+                self.store.conn.rollback()
+                raise
+            for r in readings:  # the note stays private: only the Readings go to the windows
+                self._push_and_detect({"t": t, "type": "reading", "payload": r})
+            return check
+
+    def checks(self, crew_id, requester):
+        """A person's own saved checks, oldest first."""
+        with self._lock:
+            if crew_id not in self._crew:
+                raise KeyError(crew_id)
+            if requester != crew_id:
+                raise PermissionError("Saved checks open only for the person who did them")
+            return self.store.query("check", crew=crew_id)
+
     def post_trigger(self, doc):
         with self._lock:
             validate("Trigger", doc)
@@ -290,9 +344,29 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.end_headers()
         self.wfile.write(data)
+
+    def _cors(self):
+        if origin := self.headers.get("Origin"):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
+    def _refused(self):
+        """Health data: answer programs on this computer and the local app, never another website. The Host check
+        stops a website that points its own name at this computer. Returns True when the request was refused."""
+        origin, host = self.headers.get("Origin"), (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        if host in ("localhost", "127.0.0.1", "") and (origin is None or origin in self.server.allowed_origins):
+            return False
+        self.close_connection = True  # the body, if any, is not read
+        data = json.dumps({"error": "this origin may not use the habitat service"}).encode("utf-8")
+        self.send_response(403)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        return True
 
     def _guarded(self, action):
         try:
@@ -305,13 +379,17 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": str(exc)})
 
     def do_OPTIONS(self):
+        if self._refused():
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
     def do_GET(self):
+        if self._refused():
+            return
         url = urlparse(self.path)
         query = parse_qs(url.query)
         svc = self.server.service
@@ -324,6 +402,9 @@ class _Handler(BaseHTTPRequestHandler):
             requester = query.get("requester", [""])[0]
             emergency = query.get("emergency", ["0"])[0] in ("1", "true")
             return self._guarded(lambda: svc.open_crew_record(crew_id, requester, emergency))
+        if url.path.startswith("/checks/"):
+            requester = query.get("requester", [""])[0]
+            return self._guarded(lambda: svc.checks(url.path[len("/checks/"):], requester))
         if url.path.startswith("/hot_summary/"):
             crew_id = url.path[len("/hot_summary/"):]
             requester = query.get("requester", [""])[0]
@@ -332,9 +413,11 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if self._refused():
+            return
         svc = self.server.service
         routes = {
-            "/reading": svc.post_reading, "/trigger": svc.post_trigger, "/label": svc.post_label,
+            "/reading": svc.post_reading, "/check": svc.post_check, "/trigger": svc.post_trigger, "/label": svc.post_label,
             "/ground_reply": svc.post_ground_reply, "/form": svc.post_form, "/location": svc.post_location,
             "/clock/speed": lambda body: svc.set_speed(body.get("speed")),
             "/clock/skip": lambda body: {"t": svc.skip()},
@@ -359,7 +442,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.end_headers()
         try:
             while not self.server.stopping.is_set():
@@ -375,10 +458,11 @@ class _Handler(BaseHTTPRequestHandler):
             unsubscribe()
 
 
-def make_server(service, port=8765, tick_interval=0.1):
+def make_server(service, port=8765, tick_interval=0.1, allowed_origins=ALLOWED_ORIGINS):
     """HTTP server on 127.0.0.1 only. With tick_interval set, a background thread plays the replays."""
     httpd = _Server(("127.0.0.1", port), _Handler)
     httpd.service = service
+    httpd.allowed_origins = frozenset(allowed_origins)
     httpd.stopping = threading.Event()
     if tick_interval:
         def ticker():
@@ -394,6 +478,8 @@ def main(argv=None):
     parser.add_argument("--replay", action="append", default=[], help="ReplayFile JSON (repeatable)")
     parser.add_argument("--crew", action="append", default=[], help="JSON file: one CrewRecord or a list (repeatable)")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--allow-origin", action="append", default=[],
+                        help="another address the app is served from, e.g. http://localhost:3000 (repeatable)")
     args = parser.parse_args(argv)
     load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
     crew = []
@@ -403,8 +489,8 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from backend.daily_loop import build_loop  # Spec 3 detection wrapped by the Spec 2 daily loop
     service = HabitatService(args.db, [load(p) for p in args.replay], crew, detection=build_loop(crew))
-    httpd = make_server(service, port=args.port)
-    print(f"Habitat network on http://127.0.0.1:{args.port} ({service.clock.label})")
+    httpd = make_server(service, port=args.port, allowed_origins=ALLOWED_ORIGINS | set(args.allow_origin))
+    print(f"Habitat network on http://127.0.0.1:{httpd.server_address[1]} ({service.clock.label})")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

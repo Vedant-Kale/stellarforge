@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { CrewRecord, MissionTime, Reading } from "../contracts";
 import { APOLLO_RETURN_SHIFT } from "../references";
-import { FormDialog, problemsWith, readNumber, type NumberField } from "./FormDialog";
+import { FormDialog, NotSavedNote, problemsWith, saveFailed, readNumber, type NumberField } from "./FormDialog";
 import { manualReading } from "./manualReading";
 import { isNumeric } from "../replay/state";
 
@@ -32,15 +32,19 @@ export function StandTestForm({
   t,
   onSave,
   onClose,
+  saves = false,
 }: {
   crew: CrewRecord;
   t: MissionTime;
-  onSave: (readings: Reading[]) => void;
+  /** A promise when the check is really stored; it fails if it was not. */
+  onSave: (readings: Reading[]) => void | Promise<void>;
   onClose: () => void;
+  saves?: boolean;
 }) {
   const ids = useId();
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Reading[] | null>(null);
   const done = useRef<HTMLButtonElement>(null);
   // The Save button goes away on save; keep focus inside the dialog.
@@ -57,8 +61,11 @@ export function StandTestForm({
     );
     if (problem) return setError(problem);
     const readings = MEASURES.map((m, i) => manualReading(crew.id, m.indicator, read[i] as number, m.unit, t));
-    setSaved(readings);
-    onSave(readings);
+    const saving = onSave(readings);
+    if (!saving) return setSaved(readings);
+    setError(null);
+    setBusy(true);
+    saving.then(() => setSaved(readings), (err) => setError(saveFailed(err))).finally(() => setBusy(false));
   }
 
   return (
@@ -66,7 +73,7 @@ export function StandTestForm({
       {saved ? (
         <>
           <table className="form-results">
-            <caption>Saved. How today compares</caption>
+            <caption>{saves ? "Saved. " : ""}How today compares</caption>
             <thead>
               <tr>
                 <th scope="col">Measure</th>
@@ -123,8 +130,9 @@ export function StandTestForm({
               {error}
             </p>
           )}
-          <button type="submit" className="form-submit">
-            Save
+          <NotSavedNote saves={saves} />
+          <button type="submit" className="form-submit" disabled={busy}>
+            {busy ? "Saving…" : "Save"}
           </button>
         </form>
       )}

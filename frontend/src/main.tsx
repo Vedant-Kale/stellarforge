@@ -1,4 +1,4 @@
-import { Component, StrictMode, useEffect, useState, type ReactNode } from "react";
+import { Component, StrictMode, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { CrewRecord, ReplayFile } from "./contracts";
 import { App } from "./App";
@@ -7,6 +7,7 @@ import marsDay3 from "./fixtures/mars-day3.replay.json";
 import crewRecords from "./fixtures/crew-records.json";
 import cabinDay3 from "./fixtures/iss-cabin-day3.json";
 import type { EmergencyRequest } from "./home/ActionButtons";
+import { liveFrom } from "./live";
 import "./theme.css";
 
 /** Hand over to Spec 4's emergency flow: this person's tablet, and for Emergency open the flow straight away. */
@@ -31,7 +32,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 }
 
 /**
- * The app never talks to the service: it renders a replay file and its Crew record.
+ * The app needs no service: it renders a replay file and its Crew record. `?live=1` adds an optional
+ * connection to the habitat service on this computer, which keeps the form answers.
  * By default the bundled Mars fixture; `?replay=<path>` loads another replay file served by
  * the app itself, with its Crew record from the crew-records.json beside it.
  */
@@ -59,9 +61,11 @@ function Root() {
     });
   }, [url, cabin]);
 
+  const live = useMemo(() => (mission ? liveFrom(params.get("live"), mission.crew.id) : null), [mission]);
+
   if (error) return <p className="load-message">Could not load replay file: {error}</p>;
   if (!mission) return <p className="load-message">Loading replay…</p>;
-  return <App replay={mission.replay} crew={mission.crew} watchEmergency onEmergency={(request) => openEmergencyFlow(mission.crew.id, request)} />;
+  return <App replay={mission.replay} crew={mission.crew} live={live} watchEmergency onEmergency={(request) => openEmergencyFlow(mission.crew.id, request)} />;
 }
 
 createRoot(document.getElementById("root")!).render(

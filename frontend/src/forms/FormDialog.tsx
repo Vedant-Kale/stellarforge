@@ -28,6 +28,13 @@ export function FormDialog({ title, onClose, wide = false, children }: { title: 
   );
 }
 
+/** Said before anything is typed, so nobody finds out after a reload. */
+export function NotSavedNote({ saves }: { saves: boolean }) {
+  return saves ? null : <p className="form-note">Not connected: these answers are not saved and are gone after a reload.</p>;
+}
+
+export const saveFailed = (e: unknown) => `Not saved: ${e instanceof Error ? e.message : String(e)}. Your answers are still here; press Save to try again.`;
+
 /** "a", "a and b", "a, b and c". */
 export function listed(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;

@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import type { MissionTime, Reading } from "../contracts";
-import { FormDialog, problemsWith, readNumber, type NumberField } from "./FormDialog";
+import { FormDialog, NotSavedNote, problemsWith, saveFailed, readNumber, type NumberField } from "./FormDialog";
 import { manualReading } from "./manualReading";
 
 type Question = readonly [id: string, label: string];
@@ -39,10 +39,13 @@ export function PostEvaForm({
   onSave,
   onClose,
   onWarningSign,
+  saves = false,
 }: {
   crew: string;
   t: MissionTime;
-  onSave: (readings: Reading[], note?: string) => void;
+  /** A promise when the check is really stored; it fails if it was not. */
+  onSave: (readings: Reading[], note?: string) => void | Promise<void>;
+  saves?: boolean;
   onClose: () => void;
   onWarningSign: () => void;
 }) {
@@ -51,6 +54,7 @@ export function PostEvaForm({
   const [fatigue, setFatigue] = useState<number | null>(null);
   const [symptoms, setSymptoms] = useState<Record<string, boolean | undefined>>({});
   const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function submit(e: FormEvent) {
@@ -63,7 +67,7 @@ export function PostEvaForm({
     ].filter((m): m is string => m !== null);
     const problem = problemsWith(missing, hr === "wrong" ? [HEART_RATE] : []);
     if (problem) return setError(problem);
-    onSave(
+    const saving = onSave(
       [
         manualReading(crew, "post_eva_heart_rate", hr as number, "bpm", t),
         manualReading(crew, "fatigue", fatigue!, "score 1-5", t),
@@ -71,8 +75,19 @@ export function PostEvaForm({
       ],
       note.trim() || undefined,
     );
-    onClose();
-    if (WARNING_SIGNS.some(([id]) => symptoms[id])) onWarningSign();
+    const warning = WARNING_SIGNS.some(([id]) => symptoms[id]);
+    if (!saving || warning) {
+      saving?.catch(() => undefined); // an emergency never waits for a save
+      onClose();
+      if (warning) onWarningSign();
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    saving.then(onClose, (err) => {
+      setError(saveFailed(err));
+      setBusy(false);
+    });
   }
 
   const yesNo = ([id, label]: Question) => (
@@ -127,8 +142,9 @@ export function PostEvaForm({
             {error}
           </p>
         )}
-        <button type="submit" className="form-submit">
-          Save
+        <NotSavedNote saves={saves} />
+        <button type="submit" className="form-submit" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
         </button>
       </form>
     </FormDialog>

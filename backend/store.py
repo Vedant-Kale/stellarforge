@@ -24,6 +24,7 @@ KINDS = {
     "ground_report": ("GroundReport", "sent_t", False),
     "access_log": (None, "t", False),
     "form": (None, "t", False),  # Spec 2: provisional CrewForm, checked by the service (backend/crew_data.py)
+    "check": (None, "t", False),  # one saved self-check: its Readings (also stored as Readings) and note
     "location": (None, "t", False),  # Spec 2: provisional CrewLocation, checked by the service
 }
 
@@ -41,11 +42,11 @@ class Store:
         with self.conn:
             for kind, (_, _, has_indicator) in KINDS.items():
                 self.conn.execute(
-                    f"CREATE TABLE IF NOT EXISTS {kind} ("
+                    f'CREATE TABLE IF NOT EXISTS "{kind}" ('
                     "id INTEGER PRIMARY KEY, crew TEXT NOT NULL, indicator TEXT, t REAL NOT NULL, doc TEXT NOT NULL)"
                 )
                 cols = "crew, indicator, t" if has_indicator else "crew, t"
-                self.conn.execute(f"CREATE INDEX IF NOT EXISTS {kind}_lookup ON {kind} ({cols})")
+                self.conn.execute(f'CREATE INDEX IF NOT EXISTS {kind}_lookup ON "{kind}" ({cols})')
 
     def add(self, kind, doc, commit=True):
         """Validate and insert. With commit=False the caller commits or rolls back (one transaction for many rows)."""
@@ -59,7 +60,7 @@ class Store:
             if isinstance(t, bool) or not isinstance(t, numbers.Real):
                 raise ValueError(f"{kind} needs a numeric {time_field} field")
         row = (str(doc["crew"]), doc.get("indicator"), doc[time_field], json.dumps(doc))
-        sql = f"INSERT INTO {kind} (crew, indicator, t, doc) VALUES (?, ?, ?, ?)"
+        sql = f'INSERT INTO "{kind}" (crew, indicator, t, doc) VALUES (?, ?, ?, ?)'
         if commit:
             with self.conn:
                 self.conn.execute(sql, row)
@@ -74,7 +75,7 @@ class Store:
             if value is not None:
                 where.append(clause)
                 args.append(value)
-        sql = f"SELECT doc FROM {kind}" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY t, id"
+        sql = f'SELECT doc FROM "{kind}"' + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY t, id"
         return [json.loads(row[0]) for row in self.conn.execute(sql, args)]
 
     def close(self):
