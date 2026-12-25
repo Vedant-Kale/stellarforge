@@ -12,7 +12,7 @@ It learns each person's own normal, flags drift before it becomes a problem, and
 
 > Personal copy of the team repo [SCAPE-NASA/stellarforge](https://github.com/SCAPE-NASA/stellarforge) (`main`), with full commit history. StellarForge was built by a team and **submitted to the NASA Space Apps Challenge 2026**. This section describes my part; the rest of the README is the team's.
 
-Built by a team of four for NASA Space Apps 2026; continued by me since 25 December 2026, with AI coding tools.
+Built by a team of four for NASA Space Apps 2026; continued and completed by me since 25 December 2026, with AI coding tools.
 
 **Role:** idea owner, team lead for work delegation, and AI / detection lead. About 76 commits, the second-highest on the team.
 
@@ -210,7 +210,7 @@ Audited on 2026-12-25; the catch-up report with every feature, problem and open 
 - Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
 - **Future scope: the Collapse Copilot.** Its architecture is built and tested (briefing, rescuer choice, hash-chained decision record, ground-report section, L0 airway rule, L3 investigator, HotSummary adapter), but it is **off by default** (`content/copilot/copilot.json`). It needs training data and evaluation (scenario generator, L1/L2 ranking, golden replays, degraded modes) before it may advise a rescuer. With it off, routing and the approved protocols work as without it.
 
-### Continued after the hackathon
+### Completed after the hackathon
 
 The version submitted to the hackathon is commit `76c9dfc`. Since then:
 
@@ -225,7 +225,7 @@ The version submitted to the hackathon is commit `76c9dfc`. Since then:
 | Stand test and post-EVA answers are saved | `2b99feb` | `backend/tests/test_checks.py`, `frontend/e2e/live.spec.ts` |
 | Daily briefing on the home screen | `3191227` | `backend/tests/test_briefing.py` |
 | Check-in streaks | `1b98583` | `frontend/src/home/live.test.tsx` |
-| Webcam heart rate check (tested with a fake camera only) | `44622b3` | `backend/tests/test_heart_rate_check.py` |
+| Webcam heart rate check (automated tests use a fake camera; tried once with a real one) | `44622b3` | `backend/tests/test_heart_rate_check.py` |
 | Hosted copy of the health app ([open it](https://vedant-kale.github.io/stellarforge/)) | `038d13a` | `frontend/e2e-hosted/` |
 
 ## Working rules

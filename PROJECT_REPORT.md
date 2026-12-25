@@ -14,7 +14,7 @@ How to read the statuses:
 
 ---
 
-> **Snapshot from 2026-12-25, before the work that followed it.** For what was built since, see "Continued after the hackathon" in [README.md](README.md).
+> **Snapshot from 2026-12-25, before the work that followed it.** For what was built since, see "Completed after the hackathon" in [README.md](README.md).
 
 ## 1. Quick catch-up
 
