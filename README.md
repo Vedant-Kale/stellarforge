@@ -139,17 +139,17 @@ Without Ollama the button still works. For CPR and chest pain it shows a pre-wri
 ## Tests and checks
 
 ```bash
-backend/.venv/bin/python -m pytest backend contracts tools    # 979 tests; those that need raw datasets skip
+backend/.venv/bin/python -m pytest backend contracts tools    # 1036 tests; those that need raw datasets skip
 backend/.venv/bin/python tools/content_lint.py                # every step and bound sourced; no drugs or doses
 backend/.venv/bin/python tools/lint_content.py --deny tools/drug-denylist.txt   # emergency-protocol linter
 cd frontend
-npx tsc && npm test                                           # typecheck and 276 unit tests
+npx tsc && npm test                                           # typecheck and 320 unit tests
 npx playwright install chromium                               # once
 npm run test:e2e                                              # health app in a real browser
 PYTHON=../backend/.venv/bin/python npm run test:e2e:emergency # emergency flow against the real service
 ```
 
-Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 975 passed and 4 skipped in Python, 276 passed in Vitest, 45 passed and 1 parked in the health-app browser tests, 4 passed in the emergency browser tests (these use the stub protocol, not the real one). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
+Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 1032 passed and 4 skipped in Python, 320 passed in Vitest, 46 passed in the health-app browser tests, 5 passed in the emergency browser tests (real protocols, crew and profile). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
 
 ## Data
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { advance, press } from "./helpers";
 
 // Ticket 16 / story 12. Proposed TEAM VALUES (not from a source): touch targets at least
 // 64 x 64 CSS px (gloves; above WCAG 2.2's 24 px minimum and 44 px enhanced) and body text
@@ -28,26 +29,32 @@ test.beforeEach(async ({ request }) => {
 
 test("emergency screens meet the glove-size team values", async ({ browser, request }) => {
   const ctx = await browser.newContext();
-  const cmdr = await ctx.newPage();
-  const eng = await ctx.newPage();
-  await cmdr.goto("/emergency.html?crew=cmdr");
-  await eng.goto("/emergency.html?crew=eng");
-  await checkSizes(cmdr, "home");
-  await cmdr.getByRole("button", { name: "Emergency" }).click();
-  await expect(cmdr.getByTestId("urgency")).toBeVisible();
-  await checkSizes(cmdr, "verdict");
-  await request.post("/api/sim/clock/advance", { data: { seconds: 15 } });
-  await expect(eng.getByText(/CREW ALARM/)).toBeVisible();
-  await checkSizes(eng, "alarm");
-  await eng.getByRole("button", { name: /Accept/ }).click();
-  await expect(eng.getByRole("button", { name: "No response" })).toBeVisible();
-  await checkSizes(eng, "observer");
-  await eng.getByRole("button", { name: "No response" }).click();
-  await expect(eng.getByText(/This access is logged/)).toBeVisible();
-  await checkSizes(eng, "record");
-  await eng.getByRole("button", { name: "Next" }).click();
-  await eng.getByRole("button", { name: "Next" }).click();
-  await expect(eng.getByTestId("step-text")).toBeVisible();
-  await checkSizes(eng, "step");
+  const a = await ctx.newPage();
+  const b = await ctx.newPage();
+  await a.goto("/emergency.html?crew=A");
+  await b.goto("/emergency.html?crew=B");
+  await checkSizes(a, "home");
+  await press(a, "Emergency");
+  await expect(a.getByTestId("urgency")).toBeVisible();
+  await checkSizes(a, "verdict");
+  await advance(request, 15);
+  await expect(b.getByText(/CREW ALARM/)).toBeVisible();
+  await checkSizes(b, "alarm");
+  await b.getByRole("button", { name: /Accept/ }).click();
+  await expect(b.getByRole("button", { name: "No response" })).toBeVisible();
+  await checkSizes(b, "observer");
+  await press(b, "No response");
+  await expect(b.getByRole("heading", { name: "What is happening?" })).toBeVisible();
+  await checkSizes(b, "questions");
+  for (const answer of ["No response", "Not breathing", "Collapse", "Confirm"]) await press(b, answer);
+  await expect(b.getByText(/This access is logged/)).toBeVisible();
+  await checkSizes(b, "record");
+  await press(b, "Next");
+  await expect(b.getByRole("heading", { name: "Likely contributors" })).toBeVisible();
+  await press(b, "Next");
+  await expect(b.getByTestId("step-text")).toBeVisible();
+  await checkSizes(b, "step");
+  await press(b, "Close emergency");
+  await checkSizes(b, "close");
   await ctx.close();
 });
