@@ -2,6 +2,8 @@
 
 An offline, 3D-body health tool for non-doctor astronauts. Built for the **NASA Space Apps Challenge 2026**: *Create Health Monitoring Software for Astronauts on Space Missions*.
 
+**[Try the health app in your browser](https://vedant-kale.github.io/stellarforge/)** (replay data; the emergency flow runs only locally).
+
 It learns each person's own normal, flags drift before it becomes a problem, and, if a crewmate collapses, walks the crew through the emergency one cited step per screen. It builds a ground report that accounts for the Mars communication delay.
 
 > **Decision support, not diagnosis.** Rules and published guidelines decide. Models detect and forecast. The language model only explains. Prototype for a hackathon; the medical content has not been clinically reviewed. Not medical advice.
@@ -200,7 +202,7 @@ docs/        Start at docs/README.md; plan coverage, datasets, accuracy, write-u
 
 Audited on 2026-12-25; the catch-up report with every feature, problem and open question is [PROJECT_REPORT.md](PROJECT_REPORT.md). The P0 emergency slice works end to end. Known gaps against the plan, with the full table in [docs/plan-coverage.md](docs/plan-coverage.md):
 
-- Not published yet: the hosted copy of the health app. It is built and tested locally (`npm run build:hosted`, `npm run test:e2e:hosted`); publishing is the manual workflow `.github/workflows/pages.yml`. It has no emergency flow and no saved data.
+- The hosted copy ([https://vedant-kale.github.io/stellarforge/](https://vedant-kale.github.io/stellarforge/)) is the health app only, from replay files. It has no emergency flow and saves nothing, because both need the local services. To update it, run `.github/workflows/pages.yml` by hand.
 - Built but with no screen: the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
 - Partial: the stand-test and post-EVA answers are saved only with the habitat service connected (`?live=1`); the profile switcher changes only the name and delay.
 - With `?live=1` the daily briefing uses the habitat service's data while the 3D body and trends show the replay, so the two can disagree. The briefing shows its own source and time.
@@ -224,7 +226,7 @@ The version submitted to the hackathon is commit `76c9dfc`. Since then:
 | Daily briefing on the home screen | `3191227` | `backend/tests/test_briefing.py` |
 | Check-in streaks | `1b98583` | `frontend/src/home/live.test.tsx` |
 | Webcam heart rate check (tested with a fake camera only) | `44622b3` | `backend/tests/test_heart_rate_check.py` |
-| Hosted copy of the health app (not published yet) | `038d13a` | `frontend/e2e-hosted/` |
+| Hosted copy of the health app ([open it](https://vedant-kale.github.io/stellarforge/)) | `038d13a` | `frontend/e2e-hosted/` |
 
 ## Working rules
 
