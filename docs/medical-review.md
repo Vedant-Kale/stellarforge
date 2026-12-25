@@ -19,7 +19,7 @@ The content linter proves each item is cited and free of drug names and doses. I
 
 If no qualified reviewer signs, the write-up must say: "Medical content not clinically reviewed."
 
-## Protocol: CPR in microgravity (weightless only; see coverage.json for each environment)
+## Protocol: CPR in microgravity (weightless only)
 
 File: `content/protocols/microgravity-cpr.json`
 
