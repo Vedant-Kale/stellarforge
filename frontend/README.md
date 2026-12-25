@@ -91,7 +91,7 @@ The app reads Spec 1's frozen shapes: the JSON Schemas in `contracts/` at the re
 - **Stand test** compares with the astronaut's own pre-flight test, then the Apollo AP005
   after-landing group shift, read from Spec 3's `content/profiles/detection-cut-offs.json`
   (`return_to_gravity_shift`) with its label and source.
-- **CO₂ banner** (does not show yet: neither file in `content/profiles/` has a `co2_limit`, checked 2026-12-25) shows while the cabin's trailing 1-hour CO₂ average (`cabin_pco2_1h`, mmHg,
+- **CO₂ banner** shows while the cabin's trailing 1-hour CO₂ average (`cabin_pco2_1h`, mmHg,
   from the cabin replay) is over the Mission profile's `co2_limit.value` (Spec 5: 3 mmHg,
   NASA-STD-3001 Vol 2 [V2 6004]). Both are mmHg, so the app converts nothing. The limit comes
   from the profile chosen in the mission bar, with its averaging window and source, or its

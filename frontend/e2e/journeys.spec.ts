@@ -211,8 +211,7 @@ test.describe("phone width", () => {
 });
 
 test.describe("cabin CO₂ banner", () => {
-  // Needs Spec 5's co2_limit in content/profiles/mars_transit.json (their 740e851, not pushed yet).
-  test.fixme("shows while the cabin's 1-hour CO₂ average is over the limit (10:00-12:00) and clears after", async ({ page }) => {
+  test("shows while the cabin's 1-hour CO₂ average is over the limit (10:00-12:00) and clears after", async ({ page }) => {
     const problems = await openApp(page, "/?replay=/replay/mars-day3-female.json&cabin=/replay/iss-cabin-day3.json");
     const banner = page.getByRole("status", { name: "Cabin CO₂" });
     await expect(page.getByRole("region", { name: "Mission" })).toContainText("41.9 mGy");

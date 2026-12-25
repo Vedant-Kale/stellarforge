@@ -37,7 +37,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 |---|---|---|
 | Webcam heart rate | Partial | Algorithm and accuracy test done (`backend/webcam_hr.py`, mean error 4.9 bpm on UBFC-rPPG). **No morning-check screen uses it.** |
 | Readiness forecast B, conformal range, SHAP "Why this forecast?" | Done | `backend/forecast_b.py`, `frontend/src/forecast/` |
-| ISS cabin replay and CO2 banner | **Partial** | Corrected 2026-12-25: the replay and the banner code exist (`frontend/src/home/Co2Banner.tsx`), but no file in `content/profiles/` has the `co2_limit` the banner needs, so it never shows in the built app. Its browser test is parked for the same reason (`frontend/e2e/journeys.spec.ts`); the unit tests pass because they supply their own limit |
+| ISS cabin replay and CO2 banner | Done | Working since 2026-12-25: both mission profiles carry the sourced limit (3 mmHg, 1-hour average, NASA-STD-3001 Vol 2 [V2 6004]), and the browser test runs (`frontend/e2e/journeys.spec.ts`) |
 | Stand test and post-EVA forms (Apollo reference) | **Partial** | Corrected 2026-12-25: both forms work on screen (`frontend/src/forms/`), but `main.tsx` does not pass `onReadings`, so entries are lost on reload. The habitat service already accepts them (`POST /reading`, `POST /form`) |
 | Profile switcher (delay, kit, Safety bounds) | **Partial** | Corrected 2026-12-25: the switcher changes the profile name and ground delay (`frontend/src/profiles.ts`). Kit is filtered only by the emergency service's own `SF_PROFILE`, and Safety bounds are the same for every profile |
 | **Check-in streaks** | **Missing** | Not found in code. |

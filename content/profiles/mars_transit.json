@@ -21,6 +21,15 @@
     "reference": "https://www.nasa.gov/hrp/hazard-distance-from-earth/",
     "note": "Team choice, conservative. It exceeds NASA's stated maximum of up to 20 minutes one way."
   },
+  "co2_limit": {
+    "value": 3,
+    "unit": "mmHg ppCO2",
+    "averaging_window_min": 60,
+    "status": "sourced",
+    "source": "NASA-STD-3001 Vol 2 [V2 6004], via OCHMO-TB-004 Rev D",
+    "reference": "https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf",
+    "note": "NASA: the system shall limit the average one-hour CO2 partial pressure in the habitable volume to no more than 3 mmHg."
+  },
   "evacuation": {
     "value": "none mid-transit",
     "status": "not confirmed: team value",
