@@ -53,3 +53,19 @@ def test_no_external_urls_in_runtime_code():
     # The built bundle is checked by the Playwright network-off test (real requests, not strings).
     hits = {str(f.relative_to(REPO)): pat.findall(f.read_text(encoding="utf-8", errors="ignore")) for f in files}
     assert {k: v for k, v in hits.items() if v} == {}
+
+
+def test_offline_protocol_choice_syncs_once_and_starts_nothing(client, eng):
+    item = {"id": "eng-9", "type": "protocol_chosen", "t": 130,
+            "data": {"patient": "cmdr", "protocol": "stub-protocol", "rule": "bleeding-reported",
+                     "intake": {"responsive": "yes", "breathing": "normal", "main_problem": "bleeding"}}}
+    not_covered = {"id": "eng-10", "type": "protocol_chosen", "t": 131, "data": {"patient": "cmdr", "protocol": None, "rule": "no-match"}}
+    body = {"tablet": "eng", "items": [item, not_covered]}
+    assert client.post("/api/sync", json=body).json() == {"accepted": 2, "duplicates": 0}
+    assert client.post("/api/sync", json=body).json() == {"accepted": 0, "duplicates": 2}
+    ev = [e for e in eng.events if e["type"] == "offline_protocol_chosen"]
+    assert [(e["original_t"], e["protocol"], e["rule"]) for e in ev] == [(130, "stub-protocol", "bleeding-reported"), (131, None, "no-match")]
+    assert eng.emergencies == {}
+    for bad in ({"protocol": "invented", "rule": "x"}, {"rule": "x"}, {"protocol": None}, {"protocol": None, "rule": "x", "intake": {"responsive": "maybe"}}):
+        r = client.post("/api/sync", json={"tablet": "eng", "items": [{"id": "z", "type": "protocol_chosen", "t": 1, "data": {"patient": "cmdr"} | bad}]})
+        assert r.status_code == 422, bad

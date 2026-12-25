@@ -31,7 +31,7 @@ export function Screen({ crew, view, offline, error, act }: Props) {
     <EmergencyLayout title={title} patient={view.patient_name} offline={offline}>
       {view.restarted && !offline && <p className="note" role="status">Service restarted. Continue from this screen.</p>}
       {err}
-      {route && view.screen !== "intake" && <RouteBanner crew={crew} route={route} protocols={protocols} act={act} />}
+      {route && view.screen !== "intake" && <RouteBanner route={route} protocols={protocols} onSwitch={(id) => act(() => api.switchProtocol(crew, id))} />}
       {"briefing" in view && view.briefing && <BriefingPanel briefing={view.briefing} />}
       {"investigator" in view && view.investigator && <InvestigatorPanel panel={view.investigator} />}
       {body}
@@ -106,7 +106,7 @@ export function Screen({ crew, view, offline, error, act }: Props) {
         </div>,
       );
     case "intake":
-      return L("What is happening?", <IntakeForm crew={crew} fields={view.fields} act={act} />);
+      return L("What is happening?", <IntakeForm fields={view.fields} onSubmit={(intake) => act(() => api.intake(crew, intake))} />);
     case "record":
       return L(
         `Crew record — ${view.patient_name}`,
@@ -165,11 +165,11 @@ const INTAKE_QUESTIONS: { key: string; text: string; labels: Record<string, stri
   },
 ];
 
-function IntakeForm({ crew, fields, act }: { crew: string; fields: Record<string, string[]>; act: Act }) {
+export function IntakeForm({ fields, onSubmit }: { fields: Record<string, string[]>; onSubmit: (intake: Record<string, string>) => unknown }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const asked = INTAKE_QUESTIONS.filter((q) => fields[q.key]);
   const ready = asked.every((q) => answers[q.key]);
-  const submit = () => act(() => api.intake(crew, Object.fromEntries(asked.map((q) => [q.key, answers[q.key]]))));
+  const submit = () => onSubmit(Object.fromEntries(asked.map((q) => [q.key, answers[q.key]])));
   return (
     <div data-screen="intake">
       {asked.map((q) => (
@@ -194,8 +194,8 @@ function IntakeForm({ crew, fields, act }: { crew: string; fields: Record<string
   );
 }
 
-function RouteBanner({ crew, route, protocols, act }: {
-  crew: string; route: Route; protocols: { id: string; title: string }[]; act: Act;
+export function RouteBanner({ route, protocols, onSwitch }: {
+  route: Route; protocols: { id: string; title: string }[]; onSwitch: (id: string) => unknown;
 }) {
   const title = protocols.find((p) => p.id === route.protocol_id)?.title ?? route.protocol_id;
   return (
@@ -204,7 +204,7 @@ function RouteBanner({ crew, route, protocols, act }: {
       <p className="note">{route.reason}</p>
       <label>
         Switch protocol{" "}
-        <select value={route.protocol_id ?? ""} onChange={(e) => act(() => api.switchProtocol(crew, e.target.value))}>
+        <select value={route.protocol_id ?? ""} onChange={(e) => onSwitch(e.target.value)}>
           {route.protocol_id === null && <option value="" disabled>none</option>}
           {protocols.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>

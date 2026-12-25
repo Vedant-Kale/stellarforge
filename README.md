@@ -198,9 +198,7 @@ Audited on 2026-12-25; the catch-up report with every feature, problem and open 
 
 - Missing: **check-in streaks**, hosted replay on GitHub Pages.
 - Built but with no screen: the **daily briefing sentence**, webcam heart rate, and the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
-- Does not work in the shipped app: the **cabin CO₂ banner**. Its limit (`co2_limit`) was never added to `content/profiles/`, so it never shows.
-- Partial: the stand-test and post-EVA forms are not saved (gone on reload); the profile switcher changes only the name and delay; offline tablets offer the CPR steps only.
-- An emergency cannot be closed once opened, and an open one is lost if the service restarts.
+- Partial: the stand-test and post-EVA forms are not saved (gone on reload); the profile switcher changes only the name and delay.
 - Placeholder text still visible: the ground report's "likely questions" and the console's scripted reply.
 - Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).
 - **Future scope: the Collapse Copilot.** Its architecture is built and tested (briefing, rescuer choice, hash-chained decision record, ground-report section, L0 airway rule, L3 investigator, HotSummary adapter), but it is **off by default** (`content/copilot/copilot.json`). It needs training data and evaluation (scenario generator, L1/L2 ranking, golden replays, degraded modes) before it may advise a rescuer. With it off, routing and the approved protocols work as without it.

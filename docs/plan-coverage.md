@@ -22,7 +22,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 | Auto-detect rule, manual Emergency button, same flow | Done | `backend/detection.py`, `backend/app/flow.py`, Spec 4 e2e |
 | Urgency verdict, 15 s crew alarm (sound plus visual) | Done | `backend/app/flow.py`, `frontend/src/emergency/alarm.ts` |
 | Rescuer takeover, access log, likely contributors | Done | `backend/app/flow.py` |
-| Cited protocol, one step per screen, equipment and rescuer filters | Done | Nine approved protocols, 43 steps, in `content/protocols/` (see `docs/protocol-library.md`), picked by `content/triage/routes.json`. Offline tablets offer the default (CPR) protocol only |
+| Cited protocol, one step per screen, equipment and rescuer filters | Done | Nine approved protocols, 43 steps, in `content/protocols/` (see `docs/protocol-library.md`), picked by `content/triage/routes.json`. Offline tablets ask the same questions and offer all nine |
 | "Why this step?" explainer (Ollama, cites, refuses) | Done | `backend/app/explainer.py`, `backend/app/ollama_boot.py`. Recorded answers exist only for CPR and chest pain; the other seven refuse when Ollama is off |
 | Ground report with delay, ground console, reply stored as Label | Done | `backend/app/ground.py`, `frontend/src/emergency/Console.tsx`. The "likely questions" and the scripted reply are still placeholder (STUB) text in `content/ground/` |
 | Content linter (every step sourced, no drugs or doses) | Done | `tools/content_lint.py`, `tools/lint_content.py` |
@@ -82,7 +82,7 @@ Three upgrade specs followed the original plan. They are kept outside this repo.
 |---|---|---|
 | Spec 1: protocol library with human approval | Mostly done | Nine protocols approved; seizure and decompression sickness have no source, so they route to "not covered" |
 | Spec 2: crew data and daily prevention loop | Partial | Backend built and tested (`backend/daily_loop.py`, `bandit.py`, `joint_anomaly.py`, `features.py`). No screen, and all six plans in `content/plans/` are STUB text |
-| Intent-first routing | Mostly done | Online routing works. Not built: offline routing, free-text intake, and a live cabin-alert signal (`cabin-alert-live` can never match) |
+| Intent-first routing | Mostly done | Online and offline routing work. Not built: free-text intake, and a live cabin-alert signal (`cabin-alert-live` can never match) |
 | Spec 3: Collapse Copilot | Future scope, off by default | Built: tickets 01 to 06, 13, 14. Not started: 07 to 12, 15, 16 |
 
 ## Known engineering gaps

@@ -3,7 +3,7 @@
 * `bundle()` — what a tablet caches so it can run an offline emergency mode: cited steps
   (Mission-profile equipment, solo-rescuer filter), profile, Crew records, questions.
 * `sync()` — idempotent upload of what tablets queued while the backend was down:
-  manual Triggers, step actions and record accesses logged on the tablet. Synced items are
+  manual Triggers, protocol choices, step actions and record accesses logged on the tablet. Synced items are
   recorded with their original mission times; they do NOT start a live flow or an alarm
   after the fact.
 """
@@ -14,7 +14,7 @@ from .contracts import ContractError, validate
 from .content import visible_steps
 from .flow import DISCLAIMER
 
-KINDS = {"trigger", "step_shown", "step_completed", "record_access"}
+KINDS = {"trigger", "step_shown", "step_completed", "record_access", "protocol_chosen"}
 
 
 def _protocol(eng, p) -> dict:
@@ -51,6 +51,14 @@ def sync(eng, tablet: str, items: list[dict]) -> dict:
                 actor, subject = data.get("actor"), data.get("subject")
                 eng._check_crew(actor)
                 eng._check_crew(subject)
+            elif kind == "protocol_chosen":
+                eng._check_crew(data.get("patient"))
+                if "protocol" not in data or data["protocol"] is not None and data["protocol"] not in eng.protocols:
+                    raise ContractError(f"sync: unknown protocol {data.get('protocol')!r}")
+                if not isinstance(data.get("rule"), str):
+                    raise ContractError("sync: protocol_chosen needs a rule")
+                if data.get("intake") is not None:
+                    triage.validate_intake(data["intake"])
             if not eng.store.mark_synced(iid):
                 duplicates += 1
                 continue
@@ -58,6 +66,9 @@ def sync(eng, tablet: str, items: list[dict]) -> dict:
                 eng.emit("offline_trigger", tablet=tablet, original_t=t, crew=data["crew"], kind=data["kind"])
             elif kind in ("step_shown", "step_completed"):
                 eng.emit(f"offline_{kind}", tablet=tablet, original_t=t, step=data.get("step"), patient=data.get("patient"))
+            elif kind == "protocol_chosen":
+                eng.emit("offline_protocol_chosen", tablet=tablet, original_t=t, patient=data["patient"],
+                         protocol=data["protocol"], rule=data["rule"], intake=data.get("intake"))
             elif kind == "record_access":
                 eng.store.log_access(t, actor, subject, None, True, "offline emergency access (logged on tablet, synced)")
                 eng.emit("offline_record_access", tablet=tablet, original_t=t, actor=actor, subject=subject)

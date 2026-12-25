@@ -1,0 +1,257 @@
+{
+ "about": "One table for both routers: backend/app/triage.py and the tablet's frontend/src/emergency/triage.ts. Expected results are written by hand.",
+ "available": [
+  "microgravity-cpr",
+  "chest-pain",
+  "fainting",
+  "cabin-air",
+  "low-blood-sugar",
+  "severe-bleeding",
+  "head-injury",
+  "sepsis",
+  "overheating"
+ ],
+ "cases": [
+  {
+   "name": "automatic trigger",
+   "intake": null,
+   "facts": {
+    "trigger_kind": "auto"
+   },
+   "protocol_id": "microgravity-cpr",
+   "rule_id": "auto-trigger"
+  },
+  {
+   "name": "no response, not breathing",
+   "intake": {
+    "responsive": "no",
+    "breathing": "none",
+    "main_problem": "collapse"
+   },
+   "protocol_id": "microgravity-cpr",
+   "rule_id": "unresponsive-not-breathing"
+  },
+  {
+   "name": "no response, abnormal breathing",
+   "intake": {
+    "responsive": "no",
+    "breathing": "abnormal",
+    "main_problem": "other"
+   },
+   "protocol_id": "microgravity-cpr",
+   "rule_id": "unresponsive-not-breathing"
+  },
+  {
+   "name": "CPR beats the reported problem",
+   "intake": {
+    "responsive": "no",
+    "breathing": "none",
+    "main_problem": "bleeding"
+   },
+   "protocol_id": "microgravity-cpr",
+   "rule_id": "unresponsive-not-breathing"
+  },
+  {
+   "name": "live arrest rhythm",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "injury"
+   },
+   "protocol_id": "microgravity-cpr",
+   "rule_id": "arrest-rhythm",
+   "facts": {
+    "live_arrest": true
+   }
+  },
+  {
+   "name": "chest pain",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "chest_pain"
+   },
+   "protocol_id": "chest-pain",
+   "rule_id": "chest-pain-responsive"
+  },
+  {
+   "name": "chest pain, no response, breathing",
+   "intake": {
+    "responsive": "no",
+    "breathing": "normal",
+    "main_problem": "chest_pain"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  },
+  {
+   "name": "collapse, now responds",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "collapse"
+   },
+   "protocol_id": "fainting",
+   "rule_id": "collapse-responsive"
+  },
+  {
+   "name": "collapse, abnormal breathing",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "abnormal",
+    "main_problem": "collapse"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  },
+  {
+   "name": "cabin air reported",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "cabin_alert"
+   },
+   "protocol_id": "cabin-air",
+   "rule_id": "cabin-alert-reported"
+  },
+  {
+   "name": "live cabin alert",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "other"
+   },
+   "protocol_id": "cabin-air",
+   "rule_id": "cabin-alert-live",
+   "facts": {
+    "live_cabin_alert": true
+   }
+  },
+  {
+   "name": "low blood sugar",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "low_blood_sugar"
+   },
+   "protocol_id": "low-blood-sugar",
+   "rule_id": "low-blood-sugar-reported"
+  },
+  {
+   "name": "bleeding",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "bleeding"
+   },
+   "protocol_id": "severe-bleeding",
+   "rule_id": "bleeding-reported"
+  },
+  {
+   "name": "head injury",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "head_injury"
+   },
+   "protocol_id": "head-injury",
+   "rule_id": "head-injury-reported"
+  },
+  {
+   "name": "infection",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "infection"
+   },
+   "protocol_id": "sepsis",
+   "rule_id": "infection-reported"
+  },
+  {
+   "name": "overheating",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "overheating"
+   },
+   "protocol_id": "overheating",
+   "rule_id": "overheating-reported"
+  },
+  {
+   "name": "after a spacewalk: no protocol",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "after_eva"
+   },
+   "protocol_id": null,
+   "rule_id": "after-eva-reported",
+   "unavailable": true
+  },
+  {
+   "name": "seizure: no protocol",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "seizure"
+   },
+   "protocol_id": null,
+   "rule_id": "seizure-reported",
+   "unavailable": true
+  },
+  {
+   "name": "chest pain protocol missing",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "chest_pain"
+   },
+   "protocol_id": null,
+   "rule_id": "chest-pain-responsive",
+   "unavailable": true,
+   "available": [
+    "microgravity-cpr"
+   ]
+  },
+  {
+   "name": "unconscious but breathing",
+   "intake": {
+    "responsive": "no",
+    "breathing": "normal",
+    "main_problem": "other"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  },
+  {
+   "name": "trouble breathing",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "breathing_trouble"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  },
+  {
+   "name": "other injury",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "injury"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  },
+  {
+   "name": "something else",
+   "intake": {
+    "responsive": "yes",
+    "breathing": "normal",
+    "main_problem": "other"
+   },
+   "protocol_id": null,
+   "rule_id": "no-match"
+  }
+ ]
+}

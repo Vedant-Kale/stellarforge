@@ -1,9 +1,14 @@
 // Backend-down support (ticket 14): cached offline bundle + local queue synced later.
 // Storage can be unavailable (private mode, quota): every access is wrapped.
 import type { Question, Step, CrewRecord } from "./api";
+import type { Routes } from "./triage";
 
+export type OfflineProtocol = { id: string; title: string; stub: boolean; steps: Step[] };
 export type Bundle = {
-  protocol: { id: string; title: string; stub: boolean; steps: Step[] };
+  protocol: OfflineProtocol; // the default (CPR); all a bundle cached by an older version has
+  protocols?: Record<string, OfflineProtocol>;
+  routes?: Routes | null; // null: the service does not route by intent
+  intake_fields?: Record<string, string[]>;
   profile: { id: string; crew: string[]; delay_label: string | null };
   records: Record<string, CrewRecord>;
   names: Record<string, string>;
@@ -13,7 +18,7 @@ export type Bundle = {
 
 export type QueueItem = {
   id: string;
-  type: "trigger" | "step_shown" | "step_completed" | "record_access";
+  type: "trigger" | "step_shown" | "step_completed" | "record_access" | "protocol_chosen";
   t: number;
   data: Record<string, unknown>;
 };

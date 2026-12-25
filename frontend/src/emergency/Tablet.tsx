@@ -81,7 +81,7 @@ export default function Tablet({ crew, autoStart = false }: { crew: string; auto
       <Screen crew={crew} view={view} offline={offline} error={error} act={act} />
       {offline && bundle && view && view.screen !== "idle" && (
         <main>
-          <button className="big secondary" onClick={() => setSession(startOffline(crew, view.patient))}>
+          <button className="big secondary" onClick={() => setSession(startOffline(crew, view.patient, "route" in view ? view.route : null))}>
             Continue with offline steps
           </button>
         </main>
