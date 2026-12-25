@@ -60,14 +60,15 @@ def morning_check_reading(crew: str, t: float, rgb=None, fps: float | None = Non
             "t": t, "source": "camera", "confidence": round(confidence, 3), "state": "released"}
 
 
-def _skin_means(cap, n_frames: int) -> tuple[np.ndarray, list[float]]:
-    """Mean R, G, B of the forehead/cheek area for up to n_frames frames, plus capture times."""
+def _skin_means(cap, n_frames: int, seconds: float = float("inf")) -> tuple[np.ndarray, list[float]]:
+    """Mean R, G, B of the forehead/cheek area for up to n_frames frames or `seconds`, plus capture times."""
     import cv2
 
     faces = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
     means, stamps, box = [], [], None
+    stop = time.monotonic() + seconds  # a live camera that never sees a face would otherwise stay on
     try:
-        while len(means) < n_frames:
+        while len(means) < n_frames and time.monotonic() < stop:
             ok, frame = cap.read()
             if not ok:
                 break
@@ -108,7 +109,7 @@ def _capture(seconds: float = 20.0) -> tuple[np.ndarray, float]:
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
         raise RuntimeError("no webcam found (on macOS, allow camera access for your terminal)")
-    rgb, stamps = _skin_means(cap, int(seconds * (cap.get(cv2.CAP_PROP_FPS) or 30.0)))
+    rgb, stamps = _skin_means(cap, int(seconds * (cap.get(cv2.CAP_PROP_FPS) or 30.0)), seconds)
     # The camera's nominal FPS is often wrong once face detection slows the loop; use the measured rate.
     return rgb, (len(stamps) - 1) / (stamps[-1] - stamps[0])
 

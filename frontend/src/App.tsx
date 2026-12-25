@@ -10,6 +10,7 @@ import { MissionBar } from "./home/MissionBar";
 import { Co2Banner } from "./home/Co2Banner";
 import { HealthSummary } from "./home/HealthSummary";
 import { TaskList, type CrewForm, type CrewNote } from "./home/TaskList";
+import { WebcamCheck } from "./forms/WebcamCheck";
 import { StandTestForm } from "./forms/StandTestForm";
 import { PostEvaForm } from "./forms/PostEvaForm";
 import { DailyBriefing } from "./home/DailyBriefing";
@@ -210,7 +211,7 @@ export function App({
           />
           <Trends replay={replay} crew={crew} state={state} range={range} onScrub={setT} />
           {briefing && <DailyBriefing briefing={briefing} />}
-          <TaskList tasks={state.tasks} notes={notes} onLog={openForm} />
+          <TaskList tasks={state.tasks} notes={notes} onLog={openForm} camera={!!live} />
           {live && <SavedChecks checks={saved} error={savedError} now={briefing?.t} />}
         </div>
       </main>
@@ -230,6 +231,7 @@ export function App({
           onClose={closeCard}
         />
       )}
+      {form === "webcam" && live && <WebcamCheck measure={live.measureHeartRate} onSave={submit("webcam")} onClose={closeForm} />}
       {form === "stand-test" && <StandTestForm crew={crew} t={range[1]} onSave={submit("stand-test")} onClose={closeForm} saves={!!live} />}
       {form === "post-eva" && (
         <PostEvaForm

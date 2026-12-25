@@ -1,12 +1,12 @@
 import { streak, type SavedCheck } from "../live";
 import { formatMissionTime } from "../replay/time";
 
-const TITLE: Record<SavedCheck["kind"], string> = { "stand-test": "Stand test", "post-eva": "Post-EVA check" };
+const TITLE: Record<SavedCheck["kind"], string> = { "stand-test": "Stand test", "post-eva": "Post-EVA check", webcam: "Webcam check" };
 
 function shown(check: SavedCheck): string {
   const answers = check.readings.map((r) => {
     const name = r.indicator.replaceAll("_", " ");
-    return r.unit === "yes/no" ? (r.value ? name : null) : `${name} ${r.value} ${r.unit}`;
+    return r.unit === "yes/no" ? (r.value ? name : null) : `${name} ${r.value} ${r.unit}${r.source === "camera" ? " (estimate, not validated)" : ""}`;
   });
   return answers.filter(Boolean).join(", ");
 }

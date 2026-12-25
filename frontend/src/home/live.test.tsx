@@ -16,7 +16,8 @@ const saved: SavedCheck = {
 };
 const keeps = () => vi.fn(async (c: NewCheck): Promise<SavedCheck> => ({ ...c, t: 95_000 }));
 const service = (over: Partial<Live> = {}): Live => ({
-  checks: async () => [saved], briefing: async () => ({ t: 90_000, lines: ["All indicators within your normal."] }), save: keeps(), ...over,
+  checks: async () => [saved], briefing: async () => ({ t: 90_000, lines: ["All indicators within your normal."] }),
+  measureHeartRate: async () => { throw new Error("no webcam found"); }, save: keeps(), ...over,
 });
 function show(live: Live | null, onEmergency = vi.fn()) {
   render(<App {...marsMission()} bodyScene={fakeBodyScene().factory} live={live} onEmergency={onEmergency} />);
@@ -162,6 +163,53 @@ describe("check-in streak", () => {
     show(service({ checks: async () => at(5), briefing: async () => ({ t: now, lines: [] }) }));
     await within(list()).findByText(/post eva heart rate/);
     expect(list()).not.toHaveTextContent(/checked in|missed|streak/i);
+  });
+});
+
+describe("webcam heart rate", () => {
+  const estimate = { ...saved.readings[0], indicator: "heart_rate", value: 71.6, source: "camera", confidence: 0.62 } as SavedCheck["readings"][number];
+
+  it("starts the camera only on the button, and saves only when asked", async () => {
+    const save = keeps();
+    let finish!: (r: typeof estimate) => void;
+    const measure = vi.fn(() => new Promise<typeof estimate>((resolve) => { finish = resolve; }));
+    show(service({ checks: async () => [], measureHeartRate: measure, save }));
+    await click("Measure heart rate");
+    expect(screen.getByRole("dialog")).toHaveTextContent("camera of the computer that runs the habitat service");
+    expect(measure).not.toHaveBeenCalled();
+    await click("Start camera");
+    expect(screen.getByRole("progressbar", { name: "Measuring" })).toBeInTheDocument();
+    finish(estimate);
+    expect(await screen.findByText(/72 bpm/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent("confidence 62 %. Estimate, not validated. Not saved yet.");
+    expect(save).not.toHaveBeenCalled();
+    await click("Save");
+    expect(await within(list()).findByText(/heart rate 71.6 bpm \(estimate, not validated\)/)).toBeInTheDocument();
+    expect(save.mock.calls[0][0]).toMatchObject({ kind: "webcam" });
+    expect(within(list()).getByText("Checked in 1 day.")).toBeInTheDocument();
+  });
+
+  it("closing without saving keeps nothing", async () => {
+    const save = keeps();
+    show(service({ measureHeartRate: async () => estimate, save }));
+    await click("Measure heart rate");
+    await click("Start camera");
+    await screen.findByText(/72 bpm/);
+    await click("Close");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("gives the reason when there is no result, and can try again", async () => {
+    show(service());
+    await click("Measure heart rate");
+    await click("Start camera");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No result: no webcam found.");
+    expect(screen.getByRole("button", { name: "Try again" })).toHaveFocus();
+  });
+
+  it("is not offered without a connection", () => {
+    show(null);
+    expect(screen.queryByRole("button", { name: "Measure heart rate" })).toBeNull();
   });
 });
 

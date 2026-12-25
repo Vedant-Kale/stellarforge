@@ -8,16 +8,19 @@ export interface CrewNote {
   text: string;
 }
 
-export type CrewForm = "stand-test" | "post-eva";
+export type CrewForm = "stand-test" | "post-eva" | "webcam";
 
 export function TaskList({
   tasks,
   notes = [],
   onLog,
+  camera = false,
 }: {
   tasks: Task[];
   notes?: CrewNote[];
   onLog?: (form: CrewForm) => void;
+  /** The habitat service is connected, so its computer's camera can measure. */
+  camera?: boolean;
 }) {
   return (
     <section className="tasks" aria-label="Today's tasks">
@@ -61,6 +64,7 @@ export function TaskList({
         <div className="tasks__forms">
           <button onClick={() => onLog("stand-test")}>Log stand test</button>
           <button onClick={() => onLog("post-eva")}>Log post-EVA check</button>
+          {camera && <button onClick={() => onLog("webcam")}>Measure heart rate</button>}
         </div>
       )}
     </section>

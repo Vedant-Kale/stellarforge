@@ -21,11 +21,14 @@ export interface Briefing {
 export interface Live {
   checks(): Promise<SavedCheck[]>;
   briefing(): Promise<Briefing>;
+  /** Turns on the camera of the service's computer for CAMERA_SECONDS. Saves nothing. */
+  measureHeartRate(): Promise<Reading>;
   save(check: NewCheck): Promise<SavedCheck>;
 }
 
 const DEFAULT_PORT = 8765;
 const TIMEOUT_MS = 5000;
+export const CAMERA_SECONDS = 20;
 
 /**
  * `?live=1` connects to the habitat service on this computer, `?live=<port>` to another port.
@@ -34,10 +37,10 @@ const TIMEOUT_MS = 5000;
 export function liveFrom(param: string | null, crew: string): Live | null {
   if (!param || !/^\d{1,5}$/.test(param)) return null;
   const base = `http://127.0.0.1:${param === "1" ? DEFAULT_PORT : param}`;
-  async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  async function call<T>(path: string, init?: RequestInit, timeout = TIMEOUT_MS): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(base + path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      res = await fetch(base + path, { ...init, signal: AbortSignal.timeout(timeout) });
     } catch {
       throw new Error("the habitat service does not answer");
     }
@@ -49,6 +52,9 @@ export function liveFrom(param: string | null, crew: string): Live | null {
   return {
     checks: () => call(own("checks")),
     briefing: () => call(own("briefing")),
+    measureHeartRate: () => call("/heart_rate", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ crew }),
+    }, (CAMERA_SECONDS + 15) * 1000), // the camera also needs time to start
     // keepalive: a warning sign opens the emergency page at once, and the save must outlive this one.
     save: (check) => call("/check", {
       method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...check, crew }),

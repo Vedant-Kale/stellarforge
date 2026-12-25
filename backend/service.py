@@ -15,6 +15,7 @@ Transport: Server-Sent Events over the Python standard library (no extra depende
   GET  /hot_summary/<crew>?requester=<id>[&emergency=1]  Spec 2 HotSummary (others' only in emergency, logged)
   POST /reading /trigger /label /ground_reply  JSON body
   GET  /checks/<crew>?requester=<id>           that person's own saved self-checks (nobody else's)
+  POST /heart_rate {"crew": "A"}                20 s camera estimate, returned and not stored
   GET  /briefing/<crew>?requester=<id>         that person's own daily briefing
   POST /check                                  one self-check: its Readings and note, all or nothing
   POST /form /location                         Spec 2 provisional shapes (backend/crew_data.py)
@@ -44,7 +45,26 @@ from store import Store  # noqa: E402
 from validate import validate  # noqa: E402
 
 WINDOWS = ("patient", "rescuer", "ground")
-CHECK_KINDS = ("stand-test", "post-eva")
+CHECK_KINDS = ("stand-test", "post-eva", "webcam")
+CAMERA_SECONDS = 20
+
+
+class CameraError(Exception):
+    """The camera check gave no result; the message is for the person in front of it."""
+
+
+class CameraBusy(CameraError):
+    pass
+
+
+def _webcam(seconds):
+    try:
+        from backend.webcam_hr import _capture
+        return _capture(seconds)
+    except ImportError as exc:
+        raise CameraError("the camera software (opencv-python) is not installed") from exc
+
+
 MAX_NOTE_CHARS = 2000
 # The local app: served by the emergency service, `npm run dev` and `vite preview`.
 ALLOWED_ORIGINS = frozenset(f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (8000, 5173, 4173))
@@ -52,7 +72,9 @@ EVENT_CONTRACTS = {"reading": "Reading", "trigger": "Trigger"}
 
 
 class HabitatService:
-    def __init__(self, db_path, replays, crew_records, monotonic=time.monotonic, detection=None):
+    def __init__(self, db_path, replays, crew_records, monotonic=time.monotonic, detection=None, capture=_webcam):
+        self._capture = capture  # seconds -> (mean skin R, G, B per frame, frames per second)
+        self._camera = threading.Lock()
         self.detection = detection  # Spec 3 backend/detection.py; None runs without detection
         self._lock = threading.RLock()
         self._subscribers = {}  # token -> callback
@@ -239,17 +261,39 @@ class HabitatService:
             if any(r["crew"] != crew for r in readings):
                 raise ValueError("every reading must belong to the person who did the check")
             check = {"id": check_id, "crew": crew, "kind": kind, "t": t, "readings": readings, **({"note": note} if note else {})}
+            # A webcam estimate stays in the check. It is not validated, so it must neither raise an alert nor, by
+            # looking normal, reset the "heart rate extreme" timer of a real emergency.
+            measured = [] if kind == "webcam" else readings
             try:
-                for r in readings:
+                for r in measured:
                     self.store.add("reading", r, commit=False)
                 self.store.add("check", check, commit=False)
                 self.store.conn.commit()
             except BaseException:
                 self.store.conn.rollback()
                 raise
-            for r in readings:  # the note stays private: only the Readings go to the windows
+            for r in measured:  # the note stays private: only the Readings go to the windows
                 self._push_and_detect({"t": t, "type": "reading", "payload": r})
             return check
+
+    def measure_heart_rate(self, doc):
+        """Estimate the heart rate with this computer's camera. Nothing is stored, and no video is kept.
+        Runs outside the service lock: replays, alarms and other people's requests go on meanwhile."""
+        crew = doc.get("crew")
+        if crew not in self._crew:
+            raise KeyError(crew)
+        if not self._camera.acquire(blocking=False):
+            raise CameraBusy("the camera is already measuring; wait until it finishes")
+        try:
+            from backend.webcam_hr import morning_check_reading
+            rgb, fps = self._capture(CAMERA_SECONDS)
+            return morning_check_reading(crew, self.clock.now(), rgb, fps)
+        except RuntimeError as exc:  # no camera, no face
+            raise CameraError(str(exc)) from exc
+        except ValueError as exc:  # too few frames
+            raise CameraError("your face was not seen long enough; sit still, facing the camera, and try again") from exc
+        finally:
+            self._camera.release()
 
     def checks(self, crew_id, requester):
         """A person's own saved checks, oldest first."""
@@ -399,6 +443,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(403, {"error": str(exc)})
         except KeyError as exc:
             self._send(404, {"error": f"not found: {exc}"})
+        except CameraError as exc:
+            self._send(409 if isinstance(exc, CameraBusy) else 503, {"error": str(exc)})
         except ValueError as exc:  # includes ContractError and bad JSON
             self._send(400, {"error": str(exc)})
 
@@ -444,7 +490,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
         svc = self.server.service
         routes = {
-            "/reading": svc.post_reading, "/check": svc.post_check, "/trigger": svc.post_trigger, "/label": svc.post_label,
+            "/reading": svc.post_reading, "/check": svc.post_check, "/heart_rate": svc.measure_heart_rate, "/trigger": svc.post_trigger, "/label": svc.post_label,
             "/ground_reply": svc.post_ground_reply, "/form": svc.post_form, "/location": svc.post_location,
             "/clock/speed": lambda body: svc.set_speed(body.get("speed")),
             "/clock/skip": lambda body: {"t": svc.skip()},
