@@ -56,8 +56,10 @@ type Rescuer = Base & {
   suggestion?: { protocol_id: string; title: string } | null;
 };
 
+export type CloseReason = "recovered" | "handed_over" | "false_alarm";
+
 export type View = (
-  | { screen: "idle" }
+  | { screen: "idle"; ground_reply?: { emergency: string; patient_name: string; text: string; t: number } }
   | (Base & {
       screen: "verdict";
       urgency: string | null;
@@ -160,6 +162,7 @@ export const api = {
     call<View>("POST", "/api/copilot-choice", { crew, choice, protocol }),
   next: (crew: string) => call<View>("POST", "/api/next", { crew }),
   back: (crew: string) => call<View>("POST", "/api/back", { crew }),
+  close: (crew: string, emergency: string, reason: CloseReason) => call<View>("POST", "/api/close", { crew, emergency, reason }),
   explain: (crew: string) => call<Explanation>("POST", "/api/explain", { crew }),
   accessLog: (crew: string) =>
     call<AccessEntry[]>("GET", `/api/access-log?crew=${encodeURIComponent(crew)}&viewer=${encodeURIComponent(crew)}`),
@@ -180,6 +183,7 @@ export type ConsoleView = {
     arrives_t: number;
     report: ReportView["report"];
     replied: boolean;
+    closure?: { t: number; by: string; reason: string } | null; // the closure notice, once it has reached ground
     copilot_chain?: ChainStatus | null;
     outcomes?: { id: string; t: number; text: string }[];
   }[];

@@ -53,6 +53,9 @@ class CopilotChoice(CrewAction):
     choice: str
     protocol: str | None = None
 
+class Close(CrewAction):
+    reason: str
+
 class Explain(CrewAction):
     question: str | None = None
 
@@ -158,6 +161,11 @@ def create_app(engine: FlowEngine | None = None, ticker: bool = True) -> FastAPI
     @app.post("/api/join-r2")
     def join_r2(a: CrewAction):
         return {"role": eng.join_r2(a.crew, a.emergency)}
+
+    @app.post("/api/close")
+    def close(a: Close):
+        eng.close(a.crew, a.reason, a.emergency)
+        return eng.view(a.crew)
 
     @app.post("/api/observer")
     def observer(a: Observer):

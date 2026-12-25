@@ -30,6 +30,7 @@ URGENCY_LABEL = {
 }
 NOT_ASSESSED = "Urgency not assessed (manual start)"
 ESTIMATE_LABEL = "estimate, not validated"
+CLOSE_REASONS = {"recovered": "recovered", "handed_over": "handed over", "false_alarm": "false alarm"}
 
 
 class FlowError(ValueError):
@@ -47,7 +48,7 @@ class Emergency:
     trigger: dict
     started_t: float
     confirm_deadline: float | None
-    status: str = "confirming"  # confirming | help_requested | alarm | active | dismissed
+    status: str = "confirming"  # confirming | help_requested | alarm | active | dismissed | closed
     path: str | None = None  # help_requested | no_answer
     answers: dict = field(default_factory=dict)
     observer: str | None = None
@@ -62,11 +63,12 @@ class Emergency:
     needs_intake: bool = False  # routing is on and the Trigger was not the automatic arrest rule
     copilot: CopilotSession | None = None  # Spec 3 L0 session; None when routing is off
     choice: dict | None = None  # the rescuer's copilot choice {kind, protocol_id, by}; required before the steps
+    closed: dict | None = None  # {t, by, role, reason} once someone ended it
     copilot_last: dict | None = None  # newest event of this emergency's hash chain (decision record)
 
     @property
     def open(self) -> bool:
-        return self.status != "dismissed"
+        return self.status not in ("dismissed", "closed")
 
     def role(self, crew: str) -> str | None:
         if crew in self.rescuers:
@@ -283,6 +285,27 @@ class FlowEngine:
             self._enter(e, crew)
             self._refresh()
             return "R2"
+
+    def close(self, crew: str, reason: str, eid: str | None = None) -> None:
+        """End an emergency: a rescuer at any time, or the patient while nobody has accepted (as a false alarm).
+        Report and reply timers keep running, so ground still learns of it and its reply still arrives."""
+        with self._lock:
+            self._check_crew(crew)
+            e = self._get(eid) if eid else self.active_for(crew) or self._get(None, for_crew=crew)
+            role = e.role(crew) or ("patient" if crew == e.patient else None)
+            if role is None:
+                raise AccessDenied("only a rescuer or the patient can close this emergency")
+            if role == "patient" and e.rescuers:
+                raise AccessDenied(f"{e.rescuers[0]} is the rescuer now; only a rescuer can close this emergency")
+            if reason not in CLOSE_REASONS or (role == "patient" and reason != "false_alarm"):
+                raise FlowError(f"invalid close reason '{reason}'")
+            e.closed = {"t": round(self.now(), 3), "by": crew, "role": role, "reason": reason}
+            e.status, e.confirm_deadline = "closed", None
+            self._note(e, "emergency closed", by=crew, role=role, reason=CLOSE_REASONS[reason])
+            self.emit("emergency_closed", emergency=e.id, crew=crew, role=role, reason=reason)
+            if self.ground:
+                self.ground.closed(e)
+            self._refresh()
 
     def observer_answer(self, crew: str, choice: str, eid: str | None = None) -> None:
         with self._lock:
@@ -551,7 +574,8 @@ class FlowEngine:
                 return self._base(e) | {"screen": "join", "ring": False}
             if self.can_join_r2(e, crew):
                 return self._base(e) | {"screen": "join_r2", "ring": False, "rescuer1": e.rescuers[0]}
-        return {"screen": "idle"}
+        reply = self.ground.reply_after_close(crew) if self.ground else None
+        return {"screen": "idle"} | ({"ground_reply": reply} if reply else {})
 
     def _rescuer_view(self, e: Emergency, crew: str) -> dict:
         cur = self._current(e, crew)

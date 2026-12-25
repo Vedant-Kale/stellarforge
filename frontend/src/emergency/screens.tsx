@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, type AccessEntry, type CrewRecord, type Explanation, type Route, type View } from "./api";
+import { api, type AccessEntry, type CloseReason, type CrewRecord, type Explanation, type Route, type View } from "./api";
 import { loadBundle, type Bundle } from "./offline";
 import { BriefingPanel, ChoicePanel } from "./Briefing";
 import { InvestigatorPanel } from "./Investigator";
-import { EmergencyLayout } from "./EmergencyLayout";
+import { CloseControl } from "./CloseControl";
+import { DISCLAIMER, EmergencyLayout } from "./EmergencyLayout";
 import { ReportPanel } from "./Report";
 import { StepCard } from "./StepCard";
 import { useAlarmSound } from "./alarm";
@@ -17,9 +18,10 @@ export function Screen({ crew, view, offline, error, act }: Props) {
     return offline ? <Home crew={crew} offline act={act} /> : <p className="loading">Connecting…</p>;
   }
   const err = error ? <p className="error" role="alert">{error}</p> : null;
-  if (view.screen === "idle") return <Home crew={crew} offline={offline} act={act} error={err} t={view.t} />;
+  if (view.screen === "idle") return <Home crew={crew} offline={offline} act={act} error={err} t={view.t} reply={view.ground_reply} />;
   const route = "route" in view && view.route ? view.route : null; // only when the service routes by intent
   const protocols = "protocols" in view ? view.protocols ?? [] : [];
+  const closer = "role" in view ? view.role : view.screen === "help_requested" || view.screen === "patient_alarm" ? "patient" : null;
   const L = (title: string, body: React.ReactNode) => (
     <EmergencyLayout title={title} patient={view.patient_name} offline={offline}>
       {err}
@@ -27,6 +29,9 @@ export function Screen({ crew, view, offline, error, act }: Props) {
       {"briefing" in view && view.briefing && <BriefingPanel briefing={view.briefing} />}
       {"investigator" in view && view.investigator && <InvestigatorPanel panel={view.investigator} />}
       {body}
+      {closer && (
+        <CloseControl key={view.emergency} by={closer} onClose={(reason: CloseReason) => act(() => api.close(crew, view.emergency, reason))} />
+      )}
     </EmergencyLayout>
   );
 
@@ -244,7 +249,10 @@ function Nav({ crew, act, canBack, blocked = false }: { crew: string; act: Act; 
 }
 
 // Temporary home screen. Spec 2 owns the real home screen and its Emergency / Help buttons.
-function Home({ crew, offline, act, error, t = 0 }: { crew: string; offline: boolean; act: Act; error?: React.ReactNode; t?: number }) {
+function Home({ crew, offline, act, error, t = 0, reply }: {
+  crew: string; offline: boolean; act: Act; error?: React.ReactNode; t?: number;
+  reply?: Extract<View, { screen: "idle" }>["ground_reply"];
+}) {
   // The health app's Help button opens this screen with ?start=help: show who to help straight away.
   const [pick, setPick] = useState(() => new URLSearchParams(window.location.search).get("start") === "help");
   const [others, setOthers] = useState<{ id: string; name: string }[]>([]);
@@ -287,6 +295,12 @@ function Home({ crew, offline, act, error, t = 0 }: { crew: string; offline: boo
         <p className="note" role="status">
           Emergency started for {helping}. When the crew alarm rings on this tablet, press Accept.
         </p>
+      )}
+      {reply && (
+        <section className="reply" data-testid="ground-reply" aria-label="Ground reply">
+          <strong>Flight surgeon, about {reply.patient_name} (emergency closed):</strong> {reply.text}
+          <p className="note">{DISCLAIMER}</p>
+        </section>
       )}
       <AccessLog crew={crew} />
     </main>

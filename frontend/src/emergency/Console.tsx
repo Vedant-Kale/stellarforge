@@ -50,6 +50,11 @@ export default function Console() {
           ) : (
             <>
               <SummaryList text={r.report.summary} />
+              {r.closure && (
+                <p className="note" role="status">
+                  Emergency closed at T+{Math.round(r.closure.t)} s by {r.closure.by}: {r.closure.reason}.
+                </p>
+              )}
               <CopilotRecord section={r.report.copilot} status={r.copilot_chain} />
               <details><summary>Full report</summary><pre>{JSON.stringify(r.report, null, 1)}</pre></details>
               {r.replied ? (

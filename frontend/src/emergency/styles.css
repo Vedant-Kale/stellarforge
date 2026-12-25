@@ -132,6 +132,9 @@ select {
 .access-log { border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 16px; background: var(--panel); font-size: 0.8rem; }
 .access-log ul { margin: 0 0 8px; padding-left: 1.2em; }
 
+/* Ending an emergency: below the action, never beside Next */
+.close-emergency { margin-top: 28px; }
+
 /* Banners */
 .error, .warning, .offline, .stub-banner, .reply { margin: 0; padding: 10px 14px; border-radius: var(--radius); font-weight: 600; font-size: 0.75rem; }
 .error { color: #fff; background: #8b1d1d; }

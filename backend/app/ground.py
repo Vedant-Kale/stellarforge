@@ -12,7 +12,7 @@ from copilot import record
 
 from . import contracts
 from .content import CONTENT, lint_content
-from .flow import ESTIMATE_LABEL, NOT_ASSESSED, URGENCY_LABEL, Emergency, FlowError
+from .flow import CLOSE_REASONS, ESTIMATE_LABEL, NOT_ASSESSED, URGENCY_LABEL, Emergency, FlowError
 
 
 MAX_OUTCOME_CHARS = 1000
@@ -50,6 +50,9 @@ class Ground:
             summary += f" Protocol: {e.route['protocol_id'] or 'none (not covered, ground to advise)'} (rule {e.route['rule_id']})."
         if e.intake:
             summary += " Intake: " + ", ".join(f"{k}={v}" for k, v in e.intake.items()) + "."
+        if e.closed:
+            summary += (f" Closed at T+{e.closed['t']:.0f} s by {e.closed['by']} ({e.closed['role']}): "
+                        f"{CLOSE_REASONS[e.closed['reason']]}.")
         history: list[dict] = []
         readings = eng.readings.get(e.patient, {})
         if readings:
@@ -116,6 +119,27 @@ class Ground:
         st["snapshot"] = self.build(e)
         self.eng.store.put_report(st["snapshot"])
 
+    def closed(self, e: Emergency) -> None:
+        """Tell ground the emergency ended: inside the report while it is in transit, else as its own delayed notice."""
+        st = self.state.get(e.id)
+        if not st:
+            return  # closed before any report was sent
+        now = self.eng.now()
+        if now < st["arrives_t"]:
+            self.refresh(e)
+            return
+        st["closure"] = {**e.closed, "reason": CLOSE_REASONS[e.closed["reason"]], "arrives_t": now + self.one_way}
+        self.eng.emit("closure_notice_sent", emergency=e.id, sent_t=now, arrives_t=now + self.one_way)
+
+    def reply_after_close(self, crew: str) -> dict | None:
+        """The newest ground reply to a closed emergency this person was part of, so late advice is still seen."""
+        done = [(st["reply_t"], e, st) for eid, st in self.state.items()
+                if st.get("delivered") and (e := self.eng.emergencies[eid]).closed and crew in (e.patient, *e.rescuers)]
+        if not done:
+            return None
+        t, e, st = max(done, key=lambda d: d[0])
+        return {"emergency": e.id, "patient_name": self.eng.name(e.patient), "text": st["reply"], "t": t}
+
     def report_view(self, e: Emergency) -> dict | None:
         st = self.state.get(e.id)
         if not st:
@@ -159,9 +183,11 @@ class Ground:
         out = []
         for eid, st in self.state.items():
             arrived = now >= st["arrives_t"]
+            closure = st.get("closure")
             out.append({"id": st["snapshot"]["id"], "crew": st["snapshot"]["crew"], "arrived": arrived,
                         "arrives_t": st["arrives_t"], "report": st["snapshot"] if arrived else None,
                         "replied": "reply" in st,
+                        "closure": closure if closure and now >= closure["arrives_t"] else None,
                         "copilot_chain": self._carried_chain(st["snapshot"]) if arrived else None,
                         "outcomes": self._outcomes(eid)})
         return {"now": now, "scripted_reply": self.scripted, "reports": out}
