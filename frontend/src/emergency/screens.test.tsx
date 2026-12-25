@@ -72,3 +72,18 @@ describe("ticket 03: manual trigger and verdict", () => {
     expect(screen.getByRole("button", { name: "Emergency" })).toBeEnabled();
   });
 });
+
+describe("after a service restart", () => {
+  const step: View = { emergency: "em-1", patient: "cmdr", patient_name: "Crew cmdr", disclaimer: "", t: 1, screen: "patient_waiting", rescuers: ["eng"] };
+  const show = (view: View) => render(<Screen crew="cmdr" view={view} offline={false} error={null} act={async () => {}} />);
+
+  it("says so on the screen that was open", () => {
+    show({ ...step, restarted: true });
+    expect(screen.getByText("Service restarted. Continue from this screen.")).toBeInTheDocument();
+  });
+
+  it("warns on the home screen when the saved state could not be read", () => {
+    show({ screen: "idle", t: 0, state_error: "Saved emergencies could not be read after a restart." });
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be read");
+  });
+});

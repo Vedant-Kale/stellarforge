@@ -22,7 +22,7 @@ from .clock import MissionClock
 from .contracts import ContractError
 from .flow import AccessDenied, FlowEngine, FlowError
 from .ollama_boot import OllamaStatus, ensure_ollama
-from .runtime import REAL_RECORDS, build
+from .runtime import DEFAULT_DB, REAL_RECORDS, build
 from .store import StoreError
 from .triage import IntakeError
 
@@ -79,7 +79,7 @@ def create_app(engine: FlowEngine | None = None, ticker: bool = True) -> FastAPI
         protocol=os.environ.get("SF_PROTOCOL", "microgravity-cpr"),
         profile=os.environ.get("SF_PROFILE", "mars_transit"),
         records_path=records_path,
-        db=os.environ.get("SF_DB", ":memory:"),
+        db=os.environ.get("SF_DB", str(DEFAULT_DB)),
         clock=MissionClock(speed=float(os.environ.get("SF_CLOCK_SPEED", "1"))),
     )
 
@@ -274,10 +274,13 @@ def create_app(engine: FlowEngine | None = None, ticker: bool = True) -> FastAPI
                           records_path=records_path,  # without it the stub (empty) records came back and every record opened blank
                           clock=MissionClock(speed=eng.clock.speed), explainer=eng.explainer.transport,
                           investigator=eng.investigator.transport, copilot=eng.copilot_enabled)
+            fresh.store = eng.store  # same database, emptied: a restart must not bring the old emergency back
+            fresh.store.clear()
             eng.__dict__.update(fresh.__dict__)
             eng.ground.eng = eng
             eng.explainer.eng = eng
             eng.investigator.eng = eng
+            eng.save()
             return {"ok": True}
 
         @app.post("/api/sim/replay")

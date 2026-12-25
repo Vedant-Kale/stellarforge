@@ -206,6 +206,7 @@ class Ground:
             st.update(reply=text, scripted=scripted, typed_t=now, reply_t=now + self.one_way)
             self.eng.emit("ground_reply_sent", emergency=eid, report=st["snapshot"]["id"], scripted=scripted,
                           typed_t=now, reaches_crew_t=st["reply_t"])
+            self.eng.save()
             return {"report": st["snapshot"]["id"], "reaches_crew_t": st["reply_t"], "scripted": scripted}
 
     def add_outcome(self, report_id: str | None, text: str) -> dict:
@@ -232,6 +233,7 @@ class Ground:
             self.eng.store.put_label(label)
             self.eng._note(e, "outcome labelled", label=label_id)
             self.eng.emit("label_stored", label=label_id, crew=e.patient)
+            self.eng.save()
             return {"label": label_id, "report": st["snapshot"]["id"]}
 
     def due_times(self) -> list[float]:

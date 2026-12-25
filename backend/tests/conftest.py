@@ -9,6 +9,7 @@ for p in (REPO / "backend", REPO / "tools"):
 import os
 
 os.environ.setdefault("SF_NO_APP", "1")
+os.environ.setdefault("SF_DB", ":memory:")  # tests never touch the real saved state
 
 import pytest  # noqa: E402
 

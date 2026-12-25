@@ -5,7 +5,7 @@ Everything runs locally. See the README for one-time setup. The service starts w
 ## Run the demo
 ```bash
 cd frontend && npm run build && cd ..
-SF_SIM=1 backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+SF_DB=:memory: SF_SIM=1 backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 `SF_SIM=1` turns on the demo-clock and reset helpers (`/api/sim/*`); leave it off for anything else. Ollama starts by itself if it is installed (`docs/explainer.md`).
 

@@ -2,18 +2,24 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
+from pathlib import Path
 
 from . import triage
 from .clock import MissionClock
 from .content import CONTENT, REPO, load_profile, load_protocol
 from .flow import FlowEngine
-from .store import Store
+from .store import Store, UnreadableStore
+
+log = logging.getLogger("uvicorn.error")  # shows in the server output
 
 DEFAULT_PROTOCOL = "stub-protocol"
 DEFAULT_PROFILE = "stub-mars"
 DEFAULT_RECORDS = REPO / "replay" / "stub-crew-records.json"  # the test double; the service defaults to REAL_RECORDS
 REAL_RECORDS = REPO / "replay" / "crew-records.json"
+DEFAULT_DB = REPO / "backend" / "emergency.sqlite"  # the service saves here; SF_DB=:memory: gives a fresh start
 
 
 def load_records(path=DEFAULT_RECORDS) -> dict[str, dict]:
@@ -21,6 +27,18 @@ def load_records(path=DEFAULT_RECORDS) -> dict[str, dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
     records = data["records"] if isinstance(data, dict) else data  # Spec 1 writes a bare list, the stub wraps it
     return {r["id"]: contracts.validate("crew_record", r) for r in records}
+
+
+def _set_aside(db: str, err: Exception) -> str:
+    """Keep an unusable state file under a new name, so nothing is lost and the service can start."""
+    kept = Path(f"{db}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}")
+    n = 1
+    while kept.exists():
+        n += 1
+        kept = kept.with_name(f"{kept.name}-{n}")
+    Path(db).rename(kept)
+    log.error("Saved emergency state could not be used (%s). Started empty; the old file is kept as %s", err, kept)
+    return f"Saved emergencies could not be read after a restart. If one was open, start it again. The old file is kept as {kept.name}."
 
 
 def build(protocol: str = DEFAULT_PROTOCOL, profile: str = DEFAULT_PROFILE, db: str = ":memory:",
@@ -47,7 +65,13 @@ def build(protocol: str = DEFAULT_PROTOCOL, profile: str = DEFAULT_PROFILE, db: 
         # Spec 1: no approved steps (or a test stub) = not loadable, so the row says "not covered".
         # The main protocol obeys the same rule: an empty CPR must not be routed to.
         protocols = {pid: p for pid, p in loaded.items() if p.steps and not p.stub}
-    eng = FlowEngine(Store(db), clock or MissionClock(), main, load_profile(profile, content_root),
+    state_error = None
+    try:
+        store = Store(db)
+    except UnreadableStore as err:
+        state_error = _set_aside(db, err)
+        store = Store(db)
+    eng = FlowEngine(store, clock or MissionClock(), main, load_profile(profile, content_root),
                      load_records(records_path), questions, protocols=protocols, routes=routes)
     eng.copilot_enabled = copilot
     from .explainer import Explainer, ollama_transport
@@ -73,4 +97,13 @@ def build(protocol: str = DEFAULT_PROTOCOL, profile: str = DEFAULT_PROFILE, db: 
         eng.ground = Ground(eng)
     except ImportError:
         pass
+    try:
+        eng.restore()
+    except (KeyError, TypeError, ValueError, AttributeError) as err:
+        eng.store.close()
+        state_error = _set_aside(db, err)
+        eng.store = Store(db)
+    eng.state_error = state_error
+    if state_error:
+        eng.emit("saved_state_unreadable", message=state_error)
     return eng

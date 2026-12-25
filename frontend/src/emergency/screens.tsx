@@ -17,13 +17,19 @@ export function Screen({ crew, view, offline, error, act }: Props) {
   if (!view) {
     return offline ? <Home crew={crew} offline act={act} /> : <p className="loading">Connecting…</p>;
   }
-  const err = error ? <p className="error" role="alert">{error}</p> : null;
+  const err = (error || view.state_error) ? (
+    <>
+      {view.state_error && <p className="error" role="alert">{view.state_error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  ) : null;
   if (view.screen === "idle") return <Home crew={crew} offline={offline} act={act} error={err} t={view.t} reply={view.ground_reply} />;
   const route = "route" in view && view.route ? view.route : null; // only when the service routes by intent
   const protocols = "protocols" in view ? view.protocols ?? [] : [];
   const closer = "role" in view ? view.role : view.screen === "help_requested" || view.screen === "patient_alarm" ? "patient" : null;
   const L = (title: string, body: React.ReactNode) => (
     <EmergencyLayout title={title} patient={view.patient_name} offline={offline}>
+      {view.restarted && !offline && <p className="note" role="status">Service restarted. Continue from this screen.</p>}
       {err}
       {route && view.screen !== "intake" && <RouteBanner crew={crew} route={route} protocols={protocols} act={act} />}
       {"briefing" in view && view.briefing && <BriefingPanel briefing={view.briefing} />}

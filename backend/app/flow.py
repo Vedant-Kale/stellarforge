@@ -7,9 +7,10 @@ assert on those events and screens.
 """
 from __future__ import annotations
 
-import itertools
+import json
 import threading
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass, field, fields
 
 from copilot.hot_summary import PushedHotSummaries
 from copilot import record
@@ -29,6 +30,8 @@ URGENCY_LABEL = {
     "ROUTINE": "ROUTINE",
 }
 NOT_ASSESSED = "Urgency not assessed (manual start)"
+STATE_VERSION = 1
+RESTART_NOTICE_S = 60  # wall seconds the tablets show "service restarted"
 ESTIMATE_LABEL = "estimate, not validated"
 CLOSE_REASONS = {"recovered": "recovered", "handed_over": "handed over", "false_alarm": "false alarm"}
 
@@ -95,7 +98,10 @@ class FlowEngine:
         self.hot_summaries = PushedHotSummaries()  # Spec 3: latest Spec 2 snapshot per crew (runtime replaces it)
         self.investigator = None  # Spec 3 L3 InvestigatorRunner (runtime sets it)
         self.copilot_enabled = True  # Spec 3 switch; runtime.build sets it from content/copilot/copilot.json
-        self._ids = itertools.count(1)
+        self._next_id = 1
+        self._saved: str | None = None  # last flow state written to the store
+        self._restored_at: float | None = None  # wall time an open emergency was restored after a restart
+        self.state_error: str | None = None  # why saved state could not be used; shown until an emergency starts
         self._screens: dict[str, str] = {c: "idle" for c in self.crew}
         self._lock = threading.RLock()
         for p in self.protocols.values():
@@ -148,6 +154,7 @@ class FlowEngine:
             if alert["kind"] == "emergency":
                 self.alerts[alert["crew"]] = alert
             self.emit("alert", id=alert["id"], crew=alert["crew"], kind=alert["kind"], urgency=alert["urgency"])
+            self.save()
 
     def ingest_reading(self, reading: dict) -> None:
         with self._lock:
@@ -165,10 +172,12 @@ class FlowEngine:
                 self.emit("trigger_duplicate", emergency=existing.id, kind=trig["kind"], crew=trig["crew"])
                 self._note(existing, "duplicate trigger ignored", kind=trig["kind"])
                 return existing
-            e = Emergency(id=f"em-{next(self._ids)}", patient=trig["crew"], trigger=dict(trig),
+            e = Emergency(id=f"em-{self._next_id}", patient=trig["crew"], trigger=dict(trig),
                           started_t=self.now(), confirm_deadline=self.now() + CONFIRM_TIMEOUT_S,
                           protocol_id=self.protocol.id)
+            self._next_id += 1
             self.emergencies[e.id] = e
+            self.state_error = None
             self._note(e, "trigger", kind=trig["kind"], reason=trig["reason"])
             self.emit("trigger", emergency=e.id, kind=trig["kind"], crew=e.patient, reason=trig["reason"])
             if self.routing:
@@ -536,6 +545,7 @@ class FlowEngine:
                         self.emit("hot_summary_unavailable", emergency=e.id, subject=subject, error=str(err))
             self.emit("record_opened", emergency=e.id, actor=actor, subject=subject)
             self._note(e, "record opened", by=actor)
+            self.save()
             return record
 
     # ------------------------------------------------------------------ views
@@ -543,6 +553,7 @@ class FlowEngine:
         with self._lock:
             self._check_crew(crew)
             v = self._view(crew) | {"t": round(self.now(), 3)}
+            v |= self._notices(v["screen"] == "idle")
             if v["screen"] != "idle":
                 v["disclaimer"] = DISCLAIMER
             return v
@@ -633,3 +644,61 @@ class FlowEngine:
             if self._screens.get(c) != s:
                 self._screens[c] = s
                 self.emit("screen", crew=c, screen=s)
+        self.save()
+
+    # ------------------------------------------------------ saved state (restart)
+    def save(self) -> None:
+        """Write the flow state if it changed. Every action ends here; new readings are picked up by the next tick."""
+        if not self.store.persistent:
+            return
+        with self._lock:
+            clock = self.clock.state() if hasattr(self.clock, "state") else None  # a habitat clock keeps its own time
+            data = json.dumps({
+                "version": STATE_VERSION, "protocol": self.protocol.id, "profile": self.profile["id"], "routing": self.routing,
+                "clock": clock, "next_id": self._next_id, "alerts": self.alerts, "readings": self.readings,
+                "emergencies": [{f.name: getattr(e, f.name) for f in fields(e) if f.name != "copilot"}
+                                for e in self.emergencies.values()],
+                "ground": self.ground.state if self.ground else {}})
+            if data != self._saved:
+                self.store.put_state(data)
+                self._saved = data
+
+    def restore(self) -> None:
+        """Continue from the saved state after a restart. Raises, changing nothing, when it cannot be used.
+        Only progress is restored: protocol steps always come from the approved content loaded at start."""
+        raw = self.store.state()
+        if raw is None:
+            return
+        d = json.loads(raw)
+        mine = (STATE_VERSION, self.protocol.id, self.profile["id"], self.routing)
+        saved = (d["version"], d["protocol"], d["profile"], d["routing"])
+        if saved != mine:
+            raise ValueError(f"saved with other settings (version, protocol, profile, routing): {saved}, now {mine}")
+        emergencies = {x["id"]: Emergency(**x) for x in d["emergencies"]}
+        ground = {eid: st for eid, st in d["ground"].items() if emergencies[eid]}
+        next_id, alerts, readings = int(d["next_id"]), dict(d["alerts"]), dict(d["readings"])
+        if d["clock"] and hasattr(self.clock, "resume"):
+            self.clock.resume(d["clock"])
+        self.emergencies, self._next_id, self.alerts, self.readings = emergencies, next_id, alerts, readings
+        if self.ground:
+            self.ground.state = ground
+        for e in emergencies.values():
+            if e.protocol_id and e.protocol_id not in self.protocols:  # no longer approved or present: never show it
+                e.protocol_id = None
+                e.route = {"protocol_id": None, "rule_id": "restart",
+                           "reason": "The protocol in use is no longer available. Contact ground."}
+            if e.open and self.routing:
+                self._copilot(e, e.route)
+        opened = [e.id for e in emergencies.values() if e.open]
+        if opened:
+            self._restored_at = time.monotonic()
+        self.emit("service_restarted", open_emergencies=opened)
+        self._refresh()
+
+    def _notices(self, idle: bool) -> dict:
+        n = {}
+        if not idle and self._restored_at is not None and time.monotonic() - self._restored_at < RESTART_NOTICE_S:
+            n["restarted"] = True
+        if self.state_error:
+            n["state_error"] = self.state_error
+        return n

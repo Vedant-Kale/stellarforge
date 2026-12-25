@@ -1,4 +1,4 @@
-"""SQLite store: emitted events, record-access log, Labels and ground reports."""
+"""SQLite store: emitted events, record-access log, Labels, ground reports and the saved flow state."""
 from __future__ import annotations
 
 import json
@@ -10,9 +10,23 @@ class StoreError(RuntimeError):
     pass
 
 
+class UnreadableStore(StoreError):
+    """The file exists but is not a usable database."""
+
+
 class Store:
     def __init__(self, path: str = ":memory:"):
+        self.persistent = path != ":memory:"
         self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        if self.persistent:
+            try:  # one service per file: a second one would overwrite the first one's emergencies
+                self._db.executescript("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;")
+            except sqlite3.OperationalError as err:
+                self._db.close()
+                raise StoreError(f"cannot use {path}: {err}. Is another emergency service using it? Set SF_DB to another file.") from err
+            except sqlite3.DatabaseError as err:
+                self._db.close()
+                raise UnreadableStore(str(err)) from err
         self._lock = threading.RLock()
         self.fail_access_log = False  # fault injection for tests (ticket 07)
         with self._lock:
@@ -24,8 +38,29 @@ class Store:
                 CREATE TABLE IF NOT EXISTS labels(id TEXT PRIMARY KEY, crew TEXT, data TEXT);
                 CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, crew TEXT, data TEXT);
                 CREATE TABLE IF NOT EXISTS synced(id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT);
                 """
             )
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    # saved flow state ---------------------------------------------------
+    def put_state(self, data: str) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO state(id,data) VALUES(1,?)", (data,))
+
+    def state(self) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT data FROM state").fetchone()
+        return row[0] if row else None
+
+    def clear(self) -> None:
+        """Demo reset only (SF_SIM=1): forget everything this service stored."""
+        with self._lock:
+            for table in ("events", "access_log", "labels", "reports", "synced", "state"):
+                self._db.execute(f"DELETE FROM {table}")
 
     # events -------------------------------------------------------------
     def add_event(self, ev: dict) -> None:

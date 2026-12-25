@@ -96,6 +96,8 @@ backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --port 8000
 
 The service starts with the real CPR protocol, the Mars transit profile and crew A to D. Press **Emergency** on the health app: it opens the flow on that person's tablet. Open a second tablet (`?crew=A`) in another window to be the rescuer. The crew alarm rings on every other tablet after 15 seconds without an answer.
 
+The service saves its state, so an open emergency comes back after a restart. **To start a demo empty, add `SF_DB=:memory:`.**
+
 For a **rehearsal** add `SF_SIM=1`. It turns on the demo clock and reset helpers (`/api/sim/*`); the 3 minute script is [docs/rehearsal.md](docs/rehearsal.md).
 
 ### Run just the health app (no service)
@@ -173,7 +175,7 @@ All optional. Defaults run the real content.
 | `SF_SIM` | off | `1` enables `/api/sim/*` (demo clock skip, reset, replay). Never leave on outside a rehearsal. |
 | `SF_PROTOCOL` / `SF_PROFILE` / `SF_RECORDS` | `microgravity-cpr` / `mars_transit` / `replay/crew-records.json` | Set to `stub-protocol` / `stub-mars` / `replay/stub-crew-records.json` for the non-clinical test doubles |
 | `SF_HABITAT_URL` | none | Follow a habitat service's Mission clock and post Triggers to it |
-| `SF_DB` | in memory | SQLite file for the emergency service. Stores events, reports and Labels; an open emergency is not restored after a restart |
+| `SF_DB` | `backend/emergency.sqlite` | SQLite file for the emergency service. An open emergency, reports, replies and mission time continue after a restart. `:memory:` saves nothing, so every start is empty. One service per file |
 | `SF_CLOCK_SPEED` | `1` | Mission clock speed |
 | `SF_OLLAMA_MODEL` / `SF_OLLAMA_URL` | `llama3.2:3b` / `http://127.0.0.1:11434` | Explainer model and server |
 | `SF_OLLAMA_AUTOSTART` | on | `0` stops the backend starting a local Ollama |

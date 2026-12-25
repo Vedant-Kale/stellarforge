@@ -77,7 +77,7 @@ export type View = (
   | (Rescuer & { screen: "contributors"; causes: string[]; message: string | null })
   | (Rescuer & { screen: "step"; step: Step; index: number; total: number; stub: boolean })
   | (Rescuer & { screen: "report"; report: ReportView | null })
-) & { t: number };
+) & { t: number; restarted?: boolean; state_error?: string };
 
 export type AccessEntry = { id: number; t: number; actor: string; subject: string; allowed: boolean; reason: string };
 

@@ -17,7 +17,7 @@ Needs `frontend/node_modules` (`cd frontend && npm ci && npx playwright install 
 ```bash
 mkdir -p out
 backend/.venv/bin/python tools/demo/demo_collapse.py out/collapse.json
-SF_SIM=1 SF_OLLAMA_URL=http://127.0.0.1:9 backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8771 &
+SF_DB=:memory: SF_SIM=1 SF_OLLAMA_URL=http://127.0.0.1:9 backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8771 &
 node tools/demo/record_demo.mjs http://127.0.0.1:8771 out/collapse.json out
 ```
 
