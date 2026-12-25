@@ -151,7 +151,7 @@ npm run test:e2e                                              # health app in a 
 PYTHON=../backend/.venv/bin/python npm run test:e2e:emergency # emergency flow against the real service
 ```
 
-Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 1071 passed and 4 skipped in Python, 353 passed in Vitest, 47 passed in the health-app browser tests, 5 passed in the emergency browser tests (real protocols, crew and profile). The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
+Last full run, 2026-12-25 (macOS, Python 3.14, Node 24): 1071 passed and 4 skipped in Python, 353 passed in Vitest, 47 passed in the health-app browser tests, 5 passed in the emergency browser tests (real protocols, crew and profile), 4 passed in the hosted-copy browser tests. The skipped tests need raw datasets, which are not in the repo (see [Data](#data)); more skip on a machine with none of them. There is no CI, so run these by hand.
 
 ## Data
 
@@ -198,7 +198,7 @@ docs/        Start at docs/README.md; plan coverage, datasets, accuracy, write-u
 
 Audited on 2026-12-25; the catch-up report with every feature, problem and open question is [PROJECT_REPORT.md](PROJECT_REPORT.md). The P0 emergency slice works end to end. Known gaps against the plan, with the full table in [docs/plan-coverage.md](docs/plan-coverage.md):
 
-- Missing: hosted replay on GitHub Pages.
+- Not published yet: the hosted copy of the health app. It is built and tested locally (`npm run build:hosted`, `npm run test:e2e:hosted`); publishing is the manual workflow `.github/workflows/pages.yml`. It has no emergency flow and no saved data.
 - Built but with no screen: the Spec 2 daily loop (joint-pattern alerts, action plans, escalation). The six action plans are still placeholder text.
 - Partial: the stand-test and post-EVA answers are saved only with the habitat service connected (`?live=1`); the profile switcher changes only the name and delay.
 - Not done: clinical review of the protocols and Safety bounds ([docs/medical-review.md](docs/medical-review.md)).

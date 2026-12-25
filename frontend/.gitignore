@@ -4,3 +4,4 @@ dist/
 test-results/
 playwright-report/
 public/replay/shared/
+dist-hosted/

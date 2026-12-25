@@ -42,7 +42,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 | Profile switcher (delay, kit, Safety bounds) | **Partial** | Corrected 2026-12-25: the switcher changes the profile name and ground delay (`frontend/src/profiles.ts`). Kit is filtered only by the emergency service's own `SF_PROFILE`, and Safety bounds are the same for every profile |
 | **Check-in streaks** | Done | Counted from the saved checks, never stored (`streak()` in `frontend/src/live.ts`), shown when connected. Tests in `frontend/src/home/live.test.tsx` |
 | Female model | Done | `frontend/public/models/body-female*.glb` |
-| **Hosted replay on GitHub Pages** | **Missing** | No `.github/` workflow. The app is built (`npm run build`) and could be hosted as static files. |
+| **Hosted replay on GitHub Pages** | Partial | Built and tested under the site's path (`npm run build:hosted`, `frontend/e2e-hosted/`), with a workflow started by hand (`.github/workflows/pages.yml`). **Not published yet.** |
 
 ## Data sets
 
