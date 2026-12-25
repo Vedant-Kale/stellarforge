@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { liveFrom, type Live, type NewCheck, type SavedCheck } from "../live";
+import { liveFrom, streak, type Live, type NewCheck, type SavedCheck } from "../live";
 import { fakeBodyScene } from "../test/fakeBodyScene";
 import { marsMission } from "../test/replay";
 
@@ -129,6 +129,39 @@ describe("daily briefing", () => {
     await within(list()).findByText(/post eva heart rate/);
     expect(screen.queryByRole("region", { name: "Daily briefing" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("check-in streak", () => {
+  const at = (...days: number[]) => days.map((d, i) => ({ ...saved, id: String(i), t: d * 86_400 + 3600 + i }));
+  const now = 10 * 86_400 + 7200;
+
+  it.each([
+    ["no checks", [], 0],
+    ["one day", [10], 1],
+    ["consecutive days", [7, 8, 9, 10], 4],
+    ["today still open", [8, 9], 2],
+    ["a missed day", [6, 7, 9, 10], 2],
+    ["nothing since the day before yesterday", [7, 8], 0],
+    ["several checks in one day", [9, 10, 10, 10], 2],
+  ])("%s", (_, days, expected) => expect(streak(at(...days), now)).toBe(expected));
+
+  it("does not depend on the health values", () => {
+    const bad = at(9, 10).map((c) => ({ ...c, readings: c.readings.map((r) => ({ ...r, value: 999 })) }));
+    expect(streak(bad, now)).toBe(2);
+  });
+
+  it("shows on the connected home screen and grows when a check is saved", async () => {
+    show(service({ checks: async () => at(9), briefing: async () => ({ t: now, lines: [] }), save: async (c) => ({ ...c, t: now + 60 }) }));
+    expect(await within(list()).findByText("Checked in 1 day.")).toBeInTheDocument();
+    await standTest();
+    expect(await within(list()).findByText("Checked in 2 days in a row.")).toBeInTheDocument();
+  });
+
+  it("says nothing about a missed day", async () => {
+    show(service({ checks: async () => at(5), briefing: async () => ({ t: now, lines: [] }) }));
+    await within(list()).findByText(/post eva heart rate/);
+    expect(list()).not.toHaveTextContent(/checked in|missed|streak/i);
   });
 });
 

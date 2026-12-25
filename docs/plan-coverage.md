@@ -40,7 +40,7 @@ Legend: **Done** is in the repo and tested. **Partial** exists but not as the pl
 | ISS cabin replay and CO2 banner | Done | Working since 2026-12-25: both mission profiles carry the sourced limit (3 mmHg, 1-hour average, NASA-STD-3001 Vol 2 [V2 6004]), and the browser test runs (`frontend/e2e/journeys.spec.ts`) |
 | Stand test and post-EVA forms (Apollo reference) | Done | Saved by the habitat service when connected (`?live=1`, `POST /check`), tests in `backend/tests/test_checks.py` and `frontend/e2e/live.spec.ts`. Not connected: the form says answers are not saved |
 | Profile switcher (delay, kit, Safety bounds) | **Partial** | Corrected 2026-12-25: the switcher changes the profile name and ground delay (`frontend/src/profiles.ts`). Kit is filtered only by the emergency service's own `SF_PROFILE`, and Safety bounds are the same for every profile |
-| **Check-in streaks** | **Missing** | Not found in code. |
+| **Check-in streaks** | Done | Counted from the saved checks, never stored (`streak()` in `frontend/src/live.ts`), shown when connected. Tests in `frontend/src/home/live.test.tsx` |
 | Female model | Done | `frontend/public/models/body-female*.glb` |
 | **Hosted replay on GitHub Pages** | **Missing** | No `.github/` workflow. The app is built (`npm run build`) and could be hosted as static files. |
 

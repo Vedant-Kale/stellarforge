@@ -56,6 +56,20 @@ export function liveFrom(param: string | null, crew: string): Live | null {
   };
 }
 
+const DAY_S = 86_400;
+/**
+ * Mission days in a row with at least one saved check, ending today, or yesterday while today is still open.
+ * Computed from the saved checks each time, never stored; the answers themselves play no part.
+ */
+export function streak(checks: SavedCheck[], now: MissionTime): number {
+  const days = new Set(checks.map((c) => Math.floor(c.t / DAY_S)));
+  const today = Math.floor(now / DAY_S);
+  const last = days.has(today) ? today : today - 1;
+  let n = 0;
+  while (days.has(last - n)) n++;
+  return n;
+}
+
 let seq = 0;
 /** Unique per opened form, so pressing Save again after a failure cannot store the check twice. */
 export const newCheckId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}-${seq++}`;

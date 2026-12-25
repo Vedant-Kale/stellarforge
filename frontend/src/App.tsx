@@ -211,7 +211,7 @@ export function App({
           <Trends replay={replay} crew={crew} state={state} range={range} onScrub={setT} />
           {briefing && <DailyBriefing briefing={briefing} />}
           <TaskList tasks={state.tasks} notes={notes} onLog={openForm} />
-          {live && <SavedChecks checks={saved} error={savedError} />}
+          {live && <SavedChecks checks={saved} error={savedError} now={briefing?.t} />}
         </div>
       </main>
       {/* After main so Emergency stays first in the tab order; CSS shows it at the top. */}
